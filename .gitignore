@@ -9,6 +9,7 @@ research-desk-trial-*.zip
 .remember/
 AGENTS.md
 CLAUDE.md
+docs/agents/
 graphify-out/
 marketing/
 .env
