@@ -83,7 +83,7 @@ test('known ages are not re-read; unknown ones wait 30 days', async () => {
   await reader.read('known.com');
   await reader.read('unknown.com');
   assert.ok(calls.length > before);
-  assert.ok(!calls.slice(before).some((u) => u.includes('known.com') && !u.includes('unknown')));
+  assert.ok(!calls.slice(before).some((u) => new URL(u).pathname.endsWith('/known.com')));
 });
 
 test('queue reads each domain once, in the background', async () => {

@@ -5,6 +5,7 @@ import { detectPlatforms } from '../review-platforms.ts';
 import { SOURCE_LABEL, type ReviewReading } from '../../shared/reviews.ts';
 import { findClaims, withoutDisclaimer } from '../../shared/claims.ts';
 import { readInside } from './inside-read.ts';
+import { stripHtmlBlocks, stripHtmlComments, stripHtmlTags } from '../strip-html.ts';
 import { pageKey, TEARDOWN_ITEMS, type Quote, type RiskyHit, type TeardownItem, type TeardownItemId, type TeardownResult } from '../../shared/teardown.ts';
 
 const MAX_QUOTES = 3;
@@ -95,16 +96,10 @@ function decode(text: string): string {
 
 /** Visible text, one line per block (paragraph, list item, heading…). */
 export function pageText(html: string): string {
-  return decode(
-    html
-      // Some themes put HTML inside a script tag's attribute, so quoted values may hold < and >.
-      .replace(/<script\b(?:[^<>]*|(?:"[^"]*"|'[^']*'|[^"'<>])*)>[\s\S]*?<\/script\s*>/gi, ' ')
-      .replace(/<style\b[^<>]*>[\s\S]*?<\/style\s*>/gi, ' ')
-      .replace(/<!--[\s\S]*?-->/g, ' ')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/(?:p|li|h[1-6]|div|tr|td|th|dt|dd|summary|blockquote|section|article|details|ul|ol|figcaption|label|button|option)\s*>/gi, '\n')
-      .replace(/<[^<>]*>/g, ' '),
-  )
+  const withBreaks = stripHtmlComments(stripHtmlBlocks(html, ['script', 'style']))
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(?:p|li|h[1-6]|div|tr|td|th|dt|dd|summary|blockquote|section|article|details|ul|ol|figcaption|label|button|option)\s*>/gi, '\n');
+  return decode(stripHtmlTags(withBreaks))
     .split('\n')
     .map((line) => line.replace(/\s+/g, ' ').trim())
     .filter(Boolean)

@@ -3,6 +3,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { ResponseTooLargeError, type Fetcher } from './shopspy/lookup.ts';
 import type { HistoryResult, Snapshot } from '../shared/shop.ts';
+import { stripHtmlBlocks, stripHtmlTags } from './strip-html.ts';
 
 type Row = Record<string, unknown>;
 const STOPPED = 'The archive stopped answering; try again later. What loaded is shown.';
@@ -52,17 +53,14 @@ export function findOfferPhrases(text: string): string[] {
 }
 
 export function parseSnapshot(html: string): { title: string | null; headline: string | null; phrases: string[] } {
+  const decodeWayback = (s: string) => s.replace(/&(amp|nbsp);/g, (_, e: string) => (e === 'amp' ? '&' : ' '));
   const clean = (s: string | undefined) => {
-    const t = (s ?? '')
-      .replace(/<(style|script|svg)[\s\S]*?<\/\1>/gi, ' ') // logos and icons inside headings
-      .replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    const t = decodeWayback(stripHtmlTags(stripHtmlBlocks(s ?? '', ['style', 'script', 'svg'])))
+      .replace(/\s+/g, ' ')
+      .trim();
     return t ? t.slice(0, 120) : null;
   };
-  const text = html
-    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&nbsp;/g, ' ');
+  const text = decodeWayback(stripHtmlTags(stripHtmlBlocks(html, ['script', 'style'])));
   return {
     title: clean(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]),
     headline: clean(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]),

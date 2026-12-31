@@ -1,5 +1,6 @@
 // Reading offers from a product's public data and page text (spec §4). No network here.
 import { absoluteHttp } from '../shopspy/parse.ts';
+import { stripHtmlBlocks, stripHtmlTags } from '../strip-html.ts';
 import type { OfferTier, ProductOffer, ShopProduct } from '../../shared/shop.ts';
 
 export interface ProductJs {
@@ -100,11 +101,8 @@ export type TextOffers = Pick<ProductOffer, 'guarantee' | 'freeGift' | 'freeShip
 
 /** Best-guess offers from the page text. Each value keeps a short quote so the user can judge it. */
 export function extractTextOffers(html: string): TextOffers {
-  const text = html
-    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;|&#160;/g, ' ')
-    .replace(/&amp;/g, '&')
+  const text = stripHtmlTags(stripHtmlBlocks(html, ['script', 'style']))
+    .replace(/&(nbsp|#160|amp);/g, (_, e: string) => (e === 'amp' ? '&' : ' '))
     .replace(/\s+/g, ' ');
 
   const guarantee = text.match(/(\d{2,3})[- ]day[^.<]{0,30}?(?:guarantee|money[- ]back|refund)/i);

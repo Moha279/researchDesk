@@ -97,7 +97,7 @@ test('blocked product pages still get platform counts', async () => {
   db.prepare('UPDATE shops SET review_platforms = $p').run({ p: JSON.stringify({ product: { source: 'okendo', key: SUB }, trustpilot: null, unreadable: [] }) });
   const { fetcher, calls } = fake(okendoRoutes, 'User-agent: *\nDisallow: /products');
   await checkReviews('shop.example', products, { shops, fetcher, pauseMs: 0, now: NOW });
-  assert.ok(!calls.includes('https://shop.example/products/p-1'));
+  assert.ok(!calls.some((u) => u === 'https://shop.example/products/p-1'));
   assert.equal(shops.getReport('shop.example')!.reviewPlatforms.hero?.count, 13195);
   assert.match(shops.getReport('shop.example')!.reviewsUnavailable ?? '', /Product pages are blocked; counts come from Okendo/);
 });
@@ -112,7 +112,7 @@ test('the homepage platform is saved on a check and untracked shops read the her
     shops, reviews, waitForExtras: true, now: NOW,
     lookup: async () => fetched(products, { reviewPlatforms: { product: { source: 'okendo', key: SUB }, trustpilot: null, unreadable: [] } }),
   });
-  assert.ok(!calls.includes('https://shop.example/products/p-1'), 'platform known from the homepage');
+  assert.ok(!calls.some((u) => u === 'https://shop.example/products/p-1'), 'platform known from the homepage');
   assert.equal(calls.filter((c) => c.includes('/products/shopify-')).length, 1, 'untracked: hero only');
   assert.equal(shops.getReport('shop.example')!.reviewPlatforms.hero?.count, 13195);
 });

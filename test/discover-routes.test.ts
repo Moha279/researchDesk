@@ -61,7 +61,7 @@ test('update needs a click the first time', async () => {
   const clicked = await call('POST', '/api/discover/update');
   assert.equal(clicked.body.listId, 'TEST');
   assert.deepEqual(updates, [false, true]);
-  assert.ok(queued.includes('pupford.com'), 'ages of the best rows are read after a scan');
+  assert.ok(queued.some((d) => d === 'pupford.com'), 'ages of the best rows are read after a scan');
 });
 
 test('the first visit shows no New tags and a later one does', async () => {
