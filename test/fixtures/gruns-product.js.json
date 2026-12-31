@@ -1,0 +1,18 @@
+{
+  "id": 8001,
+  "title": "Grüns Daily Gummies",
+  "handle": "gruns-daily",
+  "variants": [
+    { "id": 11, "title": "Low Sugar / 28 Packs", "price": 7038, "available": true },
+    { "id": 12, "title": "Low Sugar / 84 Packs", "price": 21114, "available": true }
+  ],
+  "selling_plan_groups": [
+    { "name": "Dynamic Box Subscription", "selling_plans": [
+      { "name": "Every 4 Weeks", "price_adjustments": [{ "order_count": null, "position": 1, "value_type": "percentage", "value": 25 }] },
+      { "name": "Every 12 Weeks", "price_adjustments": [{ "order_count": null, "position": 1, "value_type": "percentage", "value": 30 }] }
+    ] },
+    { "name": "Subscription", "selling_plans": [
+      { "name": "Every 4 Weeks", "price_adjustments": [{ "order_count": null, "position": 1, "value_type": "percentage", "value": 25 }] }
+    ] }
+  ]
+}

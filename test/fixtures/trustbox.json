@@ -1,0 +1,9 @@
+{
+ "businessEntity": {
+  "stars": 4.5,
+  "trustScore": 4.4,
+  "displayName": "Example Brand",
+  "numberOfReviews": { "total": 2381, "oneStar": 101, "twoStars": 40, "threeStars": 70, "fourStars": 300, "fiveStars": 1870 }
+ },
+ "links": { "profileUrl": "https://www.trustpilot.com/review/example.com" }
+}

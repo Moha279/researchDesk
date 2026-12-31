@@ -1,0 +1,32 @@
+{
+ "reviewAggregate": {
+  "dateUpdated": "2026-10-22T04:30:44.338Z",
+  "mediaCount": 164,
+  "ratingAndReviewCount": 16416,
+  "ratingAndReviewCountByLevel": {
+   "level1Count": 235,
+   "level2Count": 88,
+   "level3Count": 269,
+   "level4Count": 1273,
+   "level5Count": 14551
+  },
+  "ratingAndReviewValuesTotal": 79065,
+  "ratingCount": 0,
+  "ratingCountByLevel": {},
+  "ratingValuesTotal": 0,
+  "recommendationCount": 15823,
+  "replyCount": 2,
+  "replyWordsTotal": 265,
+  "reviewCount": 16416,
+  "reviewCountByLevel": {
+   "level1Count": 235,
+   "level2Count": 88,
+   "level3Count": 269,
+   "level4Count": 1273,
+   "level5Count": 14551
+  },
+  "reviewRatingValuesTotal": 79065,
+  "reviewWordsTotal": 271908,
+  "subscriberId_aggregateId": "dd2481cc-501c-4fcf-965b-37696229c8b9"
+ }
+}

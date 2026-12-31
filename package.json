@@ -1,0 +1,33 @@
+{
+  "name": "research-desk",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Free, private competitor research for one-product e-commerce brands. Offers, prices, policies, funnels and weekly changes from public data, on your own PC.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.15"
+  },
+  "scripts": {
+    "start": "npm run build && node src/server/main.ts",
+    "build": "vite build",
+    "dev": "node scripts/dev.ts",
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "shortcut": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-shortcut.ps1",
+    "pack-trial": "node scripts/pack-trial.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.5",
+    "hono": "^4.13.13",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.4"
+  }
+}

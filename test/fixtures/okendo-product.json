@@ -1,0 +1,35 @@
+{
+ "reviewAggregate": {
+  "dateUpdated": "2026-10-21T22:47:46.761Z",
+  "mediaCount": 143,
+  "productId": "shopify-9561634472177",
+  "productName": "Dose for your Liver - 30 Day",
+  "ratingAndReviewCount": 13195,
+  "ratingAndReviewCountByLevel": {
+   "level1Count": 157,
+   "level2Count": 61,
+   "level3Count": 187,
+   "level4Count": 1019,
+   "level5Count": 11771
+  },
+  "ratingAndReviewValuesTotal": 63771,
+  "ratingCount": 0,
+  "ratingCountByLevel": {},
+  "ratingValuesTotal": 0,
+  "recommendationCount": 12789,
+  "replyCount": 2,
+  "replyWordsTotal": 265,
+  "reviewCount": 13195,
+  "reviewCountByLevel": {
+   "level1Count": 157,
+   "level2Count": 61,
+   "level3Count": 187,
+   "level4Count": 1019,
+   "level5Count": 11771
+  },
+  "reviewRatingValuesTotal": 63771,
+  "reviewWordsTotal": 227290,
+  "subscriberId_productId": "dd2481cc-501c-4fcf-965b-37696229c8b9:shopify-9561634472177",
+  "subscriberId": "dd2481cc-501c-4fcf-965b-37696229c8b9"
+ }
+}

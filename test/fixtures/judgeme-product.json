@@ -1,0 +1,56 @@
+{
+ "number_of_reviews": "12",
+ "average_rating": "4.50",
+ "number_of_questions": 0,
+ "product_name": "Uvola - Brown Seed Milk Thistle",
+ "product_external_id": 9278104699106,
+ "product_coupons_enabled": true,
+ "image_url": "https://cdn.shopify.com/s/files/1/0764/9863/2930/files/uvola_brownseed_photo1_rev1_a23f4922-59b9-4a76-a716-410414ee27ce.png?v=1786224172",
+ "histogram": [
+  {
+   "rating": 5,
+   "frequency": 0,
+   "percentage": 0,
+   "extra_class": null
+  },
+  {
+   "rating": 4,
+   "frequency": 0,
+   "percentage": 0,
+   "extra_class": null
+  },
+  {
+   "rating": 3,
+   "frequency": 0,
+   "percentage": 0,
+   "extra_class": null
+  },
+  {
+   "rating": 2,
+   "frequency": 0,
+   "percentage": 0,
+   "extra_class": null
+  },
+  {
+   "rating": 1,
+   "frequency": 0,
+   "percentage": 0,
+   "extra_class": null
+  }
+ ],
+ "review_keywords": null,
+ "product_medals": [],
+ "custom_form_filters_and_averages": null,
+ "photo_gallery": null,
+ "review_summary_text": "Be the first to write a review",
+ "ai_summary_text": "",
+ "sort_key": "created_at",
+ "multi_language_sorting_enabled": false,
+ "metafield_updated_at": "2026-10-22T08:53:44Z",
+ "reviews": [],
+ "pagination": {
+  "total_pages": 0,
+  "current_page": 1,
+  "per_page": 1
+ }
+}

@@ -1,0 +1,11 @@
+{
+  "id": 7001,
+  "title": "Advanced Liquid Collagen - For Dogs",
+  "handle": "advanced-liquid-collagen",
+  "variants": [
+    { "id": 1, "title": "Buy 1", "price": 3799, "available": true },
+    { "id": 2, "title": "Buy 2 Get 1 Free", "price": 6000, "available": true },
+    { "id": 3, "title": "Buy 3 Get 2 Free", "price": 8320, "available": true }
+  ],
+  "selling_plan_groups": []
+}
