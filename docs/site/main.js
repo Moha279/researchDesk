@@ -108,7 +108,9 @@ const LINKS = { getIt: "https://github.com/Moha279/researchDesk" };
     rows.forEach((r, i) => {
       const el = rowEls[i];
       const after = round2(r.profit - ads);
-      el.h3.innerHTML = `${r.label.replace("&", "&amp;")} <span>${usd(r.price)}</span>`;
+      const sp = document.createElement("span");
+      sp.textContent = usd(r.price);
+      el.h3.replaceChildren(`${r.label} `, sp);
       el.keep.textContent = (after < 0 ? "-" : "+") + usd(Math.abs(after));
       el.keep.classList.toggle("minus", after < 0);
       let x = 0;
@@ -154,8 +156,19 @@ const LINKS = { getIt: "https://github.com/Moha279/researchDesk" };
       b.setAttribute("aria-pressed", "false");
       b.setAttribute("aria-label", `${form}, ${bands[c]}: ${n ? n + (n === 1 ? " store" : " stores") : "empty"}`);
       // Moonfern's own bottle stands with the capsules at $35 to $50.
-      b.innerHTML = Array.from({ length: n }, (_, i) => r === 0 && c === 2 && i === 1 && film ? `<span class="moon"></span>`
-        : `<svg class="prod" aria-hidden="true" style="--b:${r === 0 && c === 2 && i === 1 ? "#3d3bd1" : PAINT[(r * 2 + c + i * 3) % 5]}"><use href="#p-${form.toLowerCase()}"/></svg>`).join("");
+      const sym = `#p-${form.toLowerCase().replace(/[^a-z0-9-]/g, "")}`;
+      const icons = Array.from({ length: n }, (_, i) => {
+        if (r === 0 && c === 2 && i === 1 && film) return make("moon", "span");
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("class", "prod");
+        svg.setAttribute("aria-hidden", "true");
+        svg.style.setProperty("--b", r === 0 && c === 2 && i === 1 ? "#3d3bd1" : PAINT[(r * 2 + c + i * 3) % 5]);
+        const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        use.setAttribute("href", sym);
+        svg.append(use);
+        return svg;
+      });
+      b.replaceChildren(...icons);
       td.replaceChildren(b);
       const ticket = make("ticket", "span");
       ticket.ariaHidden = "true";
@@ -177,13 +190,14 @@ const LINKS = { getIt: "https://github.com/Moha279/researchDesk" };
   });
 
   /* ---------- split-flap price labels ---------- */
-  const leaf = (ch) => { const s = make(ch === "%" ? "leaf broad" : "leaf", "span"); s.innerHTML = `<u class="up">${ch}</u><u class="dn">${ch}</u>`; s.dataset.ch = ch; return s; };
+  const flapHalf = (cls, ch) => { const u = make(cls, "u"); u.textContent = ch; return u; };
+  const leaf = (ch) => { const s = make(ch === "%" ? "leaf broad" : "leaf", "span"); s.replaceChildren(flapHalf("up", ch), flapHalf("dn", ch)); s.dataset.ch = ch; return s; };
   function turnLeaf(el, ch, wait) {
     if (el.dataset.ch === ch) return;
-    const flat = () => { el.innerHTML = `<u class="up">${el.dataset.ch}</u><u class="dn">${el.dataset.ch}</u>`; };
+    const flat = () => { el.replaceChildren(flapHalf("up", el.dataset.ch), flapHalf("dn", el.dataset.ch)); };
     const old = el.dataset.ch;
     el.dataset.ch = ch;
-    el.innerHTML = `<u class="up">${ch}</u><u class="dn">${old}</u><u class="dn">${ch}</u><u class="up">${old}</u>`;
+    el.replaceChildren(flapHalf("up", ch), flapHalf("dn", old), flapHalf("dn", ch), flapHalf("up", old));
     const [, , down, up] = el.children;
     if (calm || wait < 0) { flat(); return; }
     up.animate([{ transform: "rotateX(0)" }, { transform: "rotateX(-90deg)" }], { duration: 150, delay: wait, easing: "ease-in", fill: "both" });

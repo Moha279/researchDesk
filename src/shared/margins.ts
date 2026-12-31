@@ -585,7 +585,7 @@ export function sameOfferPreset(
 }
 
 function mdCell(s: string): string {
-  return s.trim().replace(/\r?\n+/g, ' ').replace(/\|/g, '\\|');
+  return s.trim().replace(/\r?\n+/g, ' ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 }
 
 /** Formats standalone Offer Ladder unit economics + 24-month MRR summary as a portable Markdown plan. */

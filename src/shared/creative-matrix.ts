@@ -284,7 +284,7 @@ export function slotPrefillTemplate(slot: CreativeSlotBlueprint): SlotPrefillTem
 }
 
 function mdCell(s: string): string {
-  return s.trim().replace(/\r?\n+/g, ' ').replace(/\|/g, '\\|');
+  return s.trim().replace(/\r?\n+/g, ' ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 }
 
 /** Formats the 12-Asset Creative Matrix board as a portable Markdown table. */

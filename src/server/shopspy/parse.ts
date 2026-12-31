@@ -107,7 +107,7 @@ export function parseHomepage(html: string): HomepageInfo {
   const name = meta('og:site_name') ?? (title ? decodeEntities(title.split(/[|–—-]/)[0].trim()) || null : null);
 
   const myshopify = html.match(/Shopify\.shop\s*=\s*"([a-z0-9-]+\.myshopify\.com)"/i)?.[1] ?? null;
-  const isShopify = Boolean(myshopify) || lower.includes('cdn.shopify.com') || lower.includes('shopify.theme');
+  const isShopify = Boolean(myshopify) || hasUrlHost(html, 'cdn.shopify.com') || lower.includes('shopify.theme');
 
   let theme: string | null = null;
   const themeJson = html.match(/Shopify\.theme\s*=\s*(\{[^;]*?\})\s*;/)?.[1];
@@ -365,11 +365,15 @@ export function absoluteHttp(url: string | null): string | null {
   return /^https?:\/\//i.test(withScheme) ? withScheme : null;
 }
 
+function hasUrlHost(html: string, host: string): boolean {
+  for (const m of html.matchAll(/(?:https?:)?\/\/([a-z0-9.-]+)/gi)) {
+    if (m[1].toLowerCase() === host) return true;
+  }
+  return false;
+}
+
+const SHOP_ENTITIES: Record<string, string> = { amp: '&', quot: '"', '#39': "'", '#x27': "'", lt: '<', gt: '>' };
+
 function decodeEntities(text: string): string {
-  return text
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&#x27;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>');
+  return text.replace(/&(amp|quot|#39|#x27|lt|gt);/g, (m, k: string) => SHOP_ENTITIES[k] ?? m);
 }

@@ -32,6 +32,17 @@ import {
 import { inspectHookLine, isColdAwareness } from '../shared/creative-matrix.ts';
 import { VOICE_KINDS, type VoiceKind } from '../shared/voice.ts';
 
+function safeImageSrc(src: string | null): string | null {
+  if (!src) return null;
+  if (/^\/uploads\/[a-zA-Z0-9._-]+$/.test(src)) return src;
+  try {
+    const u = new URL(src);
+    return u.protocol === 'http:' || u.protocol === 'https:' || u.protocol === 'blob:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface EditorDefaults {
   folderIds: number[];
   niche: Niche | null;
@@ -297,7 +308,7 @@ export function ItemEditor({ item, defaults, folders, productKeyword = '', onClo
     chooseImage(e.dataTransfer.files[0]);
   };
 
-  const shownImage = preview ?? (draft.imageUrl || null);
+  const shownImage = preview ?? safeImageSrc(draft.imageUrl.trim() || null);
   const visibleFolders = folders.filter((f) => !f.archived || draft.folderIds.includes(f.id));
   const coldHook = isColdAwareness(draft.awareness || undefined);
   const hookCheck = draft.hookText.trim() && coldHook ? inspectHookLine(draft.hookText, productKeyword) : null;

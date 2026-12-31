@@ -77,7 +77,7 @@ export function htmlToText(html: string): string {
       return ENTITIES[code.toLowerCase()] ?? m;
     })
     .split('\n')
-    .map((l) => l.replace(/\s+/g, ' ').replace(/(?:\s*\|\s*)+$/, '').replace(/^(?:\s*\|\s*)+/, '').trim())
+    .map((l) => l.replace(/\s+/g, ' ').replace(/^[\s|]+|[\s|]+$/g, ''))
     .filter(Boolean)
     .join('\n');
 }
