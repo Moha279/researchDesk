@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Desk</title>
+<meta name="description" content="Type a competitor's address and see what they sell, what they charge, how they build the offer and what changed this week. Free, on your own PC, with no account.">
+<meta property="og:title" content="Research Desk: take any store apart">
+<meta property="og:description" content="Free competitor research for brands built around one main product. It runs on your own PC.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ff3d60">
+<link rel="icon" href="site/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+  <symbol id="mark" viewBox="0 0 48 48">
+    <path fill="currentColor" fill-rule="evenodd" d="M25.2 5H39.5A3.5 3.5 0 0 1 43 8.5V22.8A3.5 3.5 0 0 1 42 25.3L24.8 42.5A3.5 3.5 0 0 1 19.8 42.5L10.1 33 8 30.7V27.4H23.5L19.2 34.2 34.8 24 19.2 13.8 23.5 20.6H8.1L22.7 6A3.5 3.5 0 0 1 25.2 5Z"/>
+    <circle cx="35.8" cy="12.2" r="3.1" fill="var(--hole,#10b981)"/>
+  </symbol>
+  <linearGradient id="round"><stop offset="0" stop-color="#0f172a" stop-opacity=".45"/><stop offset=".3" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#0f172a" stop-opacity=".5"/></linearGradient>
+  <symbol id="p-capsules" viewBox="0 0 40 64"><path fill="var(--a,#0f172a)" d="M10 2h20v11H10z"/><path fill="var(--b,#ff3d60)" d="M12 13h16c1 4 8 5 8 12v34q0 4-4 4H8q-4 0-4-4V25c0-7 7-8 8-12z"/><path fill="#fff" d="M4 32h32v20H4z"/><path fill="url(#round)" d="M10 2h20v11l6 9v37q0 4-4 4H8q-4 0-4-4V22l6-9z"/></symbol>
+  <symbol id="p-gummies" viewBox="0 0 40 64"><path fill="var(--a,#0f172a)" d="M4 18h32v10H4z"/><path fill="var(--b,#ff3d60)" d="M6 28h28q3 2 3 6v25q0 4-4 4H7q-4 0-4-4V34q0-4 3-6z"/><path fill="#fff" d="M3 40h34v14H3z"/><path fill="url(#round)" d="M4 18h32v10l1 6v25q0 4-4 4H7q-4 0-4-4V34l1-6z"/></symbol>
+  <symbol id="p-powder" viewBox="0 0 40 64"><path fill="var(--a,#0f172a)" d="M1 10h38v9H1z"/><path fill="var(--b,#ff3d60)" d="M3 19h34v41q0 3-3 3H6q-3 0-3-3z"/><path fill="#fff" d="M3 29h34v23H3z"/><path fill="url(#round)" d="M1 10h38v9h-2v41q0 3-3 3H6q-3 0-3-3V19H1z"/></symbol>
+  <symbol id="p-liquid" viewBox="0 0 40 64"><path fill="var(--a,#0f172a)" d="M16 1h8v11h4v10H12V12h4z"/><path fill="var(--b,#ff3d60)" d="M12 22h16q5 3 5 9v29q0 3-3 3H10q-3 0-3-3V31q0-6 5-9z"/><path fill="#fff" d="M7 36h26v18H7z"/><path fill="url(#round)" d="M12 12h16v10q5 3 5 9v29q0 3-3 3H10q-3 0-3-3V31q0-6 5-9z"/></symbol>
+  <symbol id="p-spray" viewBox="0 0 40 64"><path fill="var(--a,#0f172a)" d="M12 3h19v6h-6v9H15v-9h-3z"/><path fill="var(--b,#ff3d60)" d="M12 18h16q3 3 3 8v34q0 3-3 3H12q-3 0-3-3V26q0-5 3-8z"/><path fill="#fff" d="M9 34h22v18H9z"/><path fill="url(#round)" d="M12 18h16q3 3 3 8v34q0 3-3 3H12q-3 0-3-3V26q0-5 3-8z"/></symbol>
+  <symbol id="p-parcel" viewBox="0 0 56 64"><path fill="#e0a566" d="M2 20h52v43H2z"/><path fill="#c98a49" d="M2 20h52v10H2z"/><path fill="#fff" d="M23 20h10v43H23z"/></symbol>
+</svg>
+
+<main id="main">
+
+<!-- 1. The scene -->
+<section class="scene" id="top" aria-label="A sample store taken apart">
+  <header class="bar">
+    <a class="brand" href="#top"><svg aria-hidden="true"><use href="#mark"/></svg>Research Desk</a>
+    <nav aria-label="Sections">
+      <a href="#prices">Prices</a>
+      <a href="#gaps">Gaps</a>
+      <a href="#watch">Watch</a>
+      <a href="#questions">Questions</a>
+    </nav>
+    <a class="past" href="#start">Skip the story</a>
+    <a class="btn get" hidden>Get Research Desk</a>
+  </header>
+
+  <div class="cap cap-1">
+    <h1><span>Take any</span> <span>store</span> <span>apart.</span></h1>
+    <p>Type a competitor’s address. See what they sell, what they charge, how they build the offer and what changed this week. Free, on your own PC, with no account.</p>
+    <form class="search" action="#sample">
+      <label for="address">Competitor’s address</label>
+      <div><input id="address" value="moonfern.example" readonly><button class="btn">Search</button></div>
+    </form>
+    <p class="btns"><a class="btn get" hidden>Get Research Desk</a></p>
+    <p class="small">Moonfern is a made-up store. All sample numbers on this page are invented.<span class="hint"> Pull a sticker off and throw it.</span></p>
+  </div>
+
+  <div class="track">
+    <div class="stage">
+      <div class="rise" aria-hidden="true"></div>
+      <div class="cap cap-2">
+        <h2>None of this is proof.</h2>
+        <p>Timers, stock counters, “sold” numbers and the praise a store prints about itself are marketing. Research Desk never counts them.</p>
+      </div>
+      <div class="cap cap-3">
+        <h2>This you can check.</h2>
+        <p>Prices, packs, policies, and reviews counted on a review platform. Research Desk reads them from the store’s public pages.</p>
+      </div>
+      <div class="rig">
+      <article class="store" id="sample" aria-label="Sample product page of the invented store Moonfern">
+        <div class="shell"></div>
+        <div class="p slot s-bar"><p class="noise">Flash sale ends in <b class="clock">09:41</b><i></i></p></div>
+        <div class="p shophead"><strong>moonfern</strong><span>Shop</span><span>About</span><span>Cart (0)</span></div>
+        <div class="p photo">
+          <svg viewBox="0 0 300 170" aria-hidden="true"><circle cx="222" cy="46" r="25" fill="#ffd84d"/><circle cx="233" cy="39" r="23" fill="#c9d6ff"/><path d="M0 138c50-26 90-20 140-6s110 8 160-14v52H0z" fill="#8fa8ff"/><g><rect x="204" y="141" width="34" height="13" rx="6.5" fill="#3d3bd1"/><rect x="221" y="141" width="17" height="13" rx="6.5" fill="#fff"/><rect x="58" y="134" width="34" height="13" rx="6.5" fill="#3d3bd1" transform="rotate(-24 75 140)"/><rect x="75" y="134" width="17" height="13" rx="6.5" fill="#fff" transform="rotate(-24 75 140)"/></g></svg>
+          <div class="slot s-left"><p class="noise">Only 3 left!<i></i></p></div>
+          <div class="slot s-first"><p class="noise">#1 in sleep<i></i></p></div>
+          <div class="slot s-toast"><p class="noise">Someone just bought 2<i></i></p></div>
+        </div>
+        <div class="p bottle" aria-hidden="true">
+          <svg viewBox="112 16 76 140"><rect x="119" y="16" width="62" height="22" rx="5" fill="#0f172a"/><path d="M112 48q0-9 9-9h58q9 0 9 9v98q0 10-10 10h-56q-10 0-10-10z" fill="#3d3bd1"/><path d="M112 64h76v66h-76z" fill="#fff"/><text x="150" y="93" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">Drift</text><text x="150" y="108" text-anchor="middle" font-size="9.5" fill="#0f172a">Sleep capsules</text><text x="150" y="121" text-anchor="middle" font-size="8" fill="#0f172a">60 capsules</text></svg>
+        </div>
+        <div class="p name"><h3>Drift Sleep Capsules</h3></div>
+        <div class="p revs">412 reviews</div>
+        <div class="p slot s-sold"><p class="noise">12,481 sold this week<i></i></p></div>
+        <p class="p price">$39.00 <span>60 capsules</span></p>
+        <div class="p packs"><ul><li><b>1 bottle</b>$39.00</li><li><b>2 bottles</b>$68.64</li><li><b>3 bottles</b>$93.60</li></ul><div class="slot s-gone"><p class="noise">Almost gone!<i></i></p></div></div>
+        <p class="p sub"><span aria-hidden="true"></span>Subscribe and save 20%<b>$31.20</b></p>
+        <p class="p cart">Add to cart</p>
+        <div class="p slot s-quote"><p class="noise">★★★★★ “Best sleep of my whole life!”<i></i></p></div>
+        <p class="p policy">Free shipping over $50. Returns within 30 days.</p>
+      </article>
+      </div>
+      <ul class="tags" aria-label="What Research Desk can check">
+        <li class="tag" data-of="revs"><b>412</b>reviews, counted on the review platform</li>
+        <li class="tag" data-of="bottle"><b>$0.65</b>a capsule for one bottle</li>
+        <li class="tag" data-of="sub"><b>-20%</b>for subscribers, so $31.20</li>
+        <li class="tag" data-of="packs"><b>$0.52</b>a capsule in the 3&#8209;pack</li>
+        <li class="tag" data-of="policy"><b>30 days</b>to send it back</li>
+        <li class="tag" data-of="policy"><b>$50</b>and shipping is free</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Calculator -->
+<section class="prices" id="prices">
+  <div class="hold">
+    <div class="wrap calc">
+      <div class="ask">
+        <h2>Can you afford to advertise it?</h2>
+        <p>Cut the price into what every sale has to pay for. Move the sliders to see what is left for you.</p>
+        <form class="dials" id="dials">
+        <p><label for="c-price">Price for one</label><output for="c-price"></output><input type="range" id="c-price" min="15" max="90" step="1" value="39"></p>
+        <p><label for="c-unit">What one unit costs you</label><output for="c-unit"></output><input type="range" id="c-unit" min="1" max="40" step="0.5" value="8"></p>
+        <p><label for="c-ship">What you pay to ship it</label><output for="c-ship"></output><input type="range" id="c-ship" min="0" max="20" step="0.5" value="5"></p>
+        <p class="ad"><label for="c-ads">What one sale costs you in ads</label><output for="c-ads"></output><input type="range" id="c-ads" min="0" max="80" step="1" value="19"></p>
+      </form>
+      </div>
+      <div class="result">
+        <div class="perch" aria-hidden="true"></div>
+        <div class="slab" id="slab" aria-hidden="true"></div>
+        <ul class="key"><li class="k-unit">Product</li><li class="k-ship">Shipping</li><li class="k-fee">Payment fee</li><li class="k-ads">Ads</li><li class="k-keep">You keep</li></ul>
+        <div id="rows">
+          <noscript><p>One unit at $39.00 leaves $29.41 for ads and profit. The 3-pack at $93.60 leaves $58.59.</p></noscript>
+        </div>
+        <p class="reading" id="reading" aria-live="polite"></p>
+      </div>
+      <p class="small fineprint">Same sums as in the app. Buyers pay $4.99 shipping, free over $50. The fee is 2.9% plus $0.30. Each extra unit adds $1.50 to the parcel. Discounts are 20% for subscribers, 12% for two, 20% for three. Sales tax is not included.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Gaps -->
+<section class="gaps" id="gaps">
+  <div class="wrap">
+    <div class="lead">
+      <h2>See where nobody is selling.</h2>
+      <p>Look up the stores in your niche. Research Desk sorts their main products by form and price band. The green spots are empty. Press any spot to read it.</p>
+    </div>
+    <div class="map">
+      <div class="aisle"><table class="shelf">
+        <caption class="sr">Twenty invented stores by product form and price band</caption>
+        <thead><tr><td></td><th scope="col">&lt;$20</th><th scope="col">$20–35</th><th scope="col">$35–50</th><th scope="col">$50–75</th><th scope="col">$75+</th></tr></thead>
+        <tbody id="grid">
+          <tr><th scope="row">Capsules</th><td>1</td><td>3</td><td>3</td><td>1</td><td>0</td></tr>
+          <tr><th scope="row">Gummies</th><td>1</td><td>2</td><td>0</td><td>1</td><td>0</td></tr>
+          <tr><th scope="row">Powder</th><td>1</td><td>2</td><td>0</td><td>1</td><td>0</td></tr>
+          <tr><th scope="row">Liquid</th><td>0</td><td>2</td><td>1</td><td>0</td><td>0</td></tr>
+          <tr><th scope="row">Spray</th><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+        </tbody>
+      </table></div>
+      <p class="say" id="say" aria-live="polite"><b>An empty spot is a question, not an answer.</b> Few competitors in a spot is not proof of demand. Check search volume and ads first.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Watch -->
+<section class="watch" id="watch">
+  <div class="wrap">
+    <div class="week">
+    <div class="said">
+      <h2>They change it. You see it.</h2>
+      <p>Press “Track daily” on a store and Research Desk checks it once a day while the app is open. Drag through a week at Moonfern.</p>
+    </div>
+      <div class="edge">
+        <div class="spot"><svg class="prod drift" aria-hidden="true"><use href="#p-capsules"/></svg><div class="label"><span>Drift capsules</span><b class="flap" data-day="1" data-old="$39">$34</b></div></div>
+        <div class="spot late" data-day="2"><svg class="prod drift" aria-hidden="true"><use href="#p-gummies"/></svg><div class="label"><span>Drift gummies</span><b class="flap" data-day="2" data-old="  ?">$29</b></div></div>
+        <div class="spot"><svg class="prod drift" aria-hidden="true"><use href="#p-capsules"/></svg><svg class="prod drift" aria-hidden="true"><use href="#p-capsules"/></svg><div class="label"><span>Subscribers save</span><b class="flap" data-day="4" data-old="20%">25%</b></div></div>
+        <div class="spot"><svg class="prod parcel" aria-hidden="true"><use href="#p-parcel"/></svg><div class="label"><span>Free shipping over</span><b class="flap" data-day="5" data-old="$50">$35</b></div></div>
+      </div>
+      <div class="days">
+        <label for="day" class="sr">Day of the week</label>
+        <input type="range" id="day" min="0" max="6" step="1" value="6" aria-valuetext="Sunday">
+        <ol aria-hidden="true"><li>Mon</li><li>Tue</li><li>Wed</li><li>Thu</li><li>Fri</li><li>Sat</li><li>Sun</li></ol>
+      </div>
+      <div class="report">
+        <h3 id="count">4 changes this week</h3>
+        <ul id="log">
+          <li data-day="1"><b>Tuesday</b>Price: Drift Sleep Capsules, $39.00 to $34.00</li>
+          <li data-day="2"><b>Wednesday</b>New: Drift Gummies, $29.00</li>
+          <li data-day="4"><b>Friday</b>Offer: subscribe and save, 20% to 25%</li>
+          <li data-day="5"><b>Saturday</b>Policy: free shipping, over $50 to over $35</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Questions -->
+<section class="questions" id="questions">
+  <div class="wrap lead">
+    <div class="qtools"><h2>Ask it what you want to know.</h2><p>Twelve questions, and the page that answers each one.</p><div class="qbtns" hidden><button type="button" class="btn" data-go="-1">Back</button><button type="button" class="btn" data-go="1">Next</button></div></div>
+  </div>
+  <div class="qrail">
+    <ul id="qrail" tabindex="0" role="region" aria-label="Twelve questions">
+        <li><div class="q"><h3>What does this store sell, and how big is it?</h3><p>Products, launches per month, prices, traffic rank, apps and ad trackers, and older versions of the homepage.</p><p class="look">Look in <b>Search</b></p></div></li>
+        <li><div class="q"><h3>How strong is the brand?</h3><p>A momentum score from 0 to 100 around the main product. It uses public signals, not sales.</p><p class="look">Look in <b>Search</b></p></div></li>
+        <li><div class="q"><h3>How do they get people to spend more?</h3><p>Bundles, subscribe and save, gifts, guarantees and the price per unit.</p><p class="look">Look in <b>Search</b></p></div></li>
+        <li><div class="q"><h3>What changed this week?</h3><p>New products, price moves, and changes to offers, policies and apps, over 7 or 30 days.</p><p class="look">Look in <b>Watch</b></p></div></li>
+        <li><div class="q"><h3>What do they promise buyers?</h3><p>Free shipping limit, delivery times, returns, guarantee and the countries they ship to.</p><p class="look">Look in <b>Search</b></p></div></li>
+        <li><div class="q"><h3>Which landing pages do their ads use?</h3><p>Landing pages, advertorials, lists and quizzes, found in the store’s public sitemap.</p><p class="look">Look in <b>Search</b></p></div></li>
+        <li><div class="q"><h3>Can I afford to advertise this?</h3><p>Profit, margin and the most you can pay for a sale, worked out from your own costs.</p><p class="look">Look in <b>Product tools</b></p></div></li>
+        <li><div class="q"><h3>Why does this product page work?</h3><p>Paste a link. You get a checklist and a score for how complete the page is. Risky health claims are marked.</p><p class="look">Look in <b>Product tools</b></p></div></li>
+        <li><div class="q"><h3>What is in their formula?</h3><p>The labels of the main products in a niche, side by side.</p><p class="look">Look in <b>What’s inside</b></p></div></li>
+        <li><div class="q"><h3>Where is the gap in my niche?</h3><p>Forms, price bands, offers and proof that few stores cover. The Price map compares the price per unit.</p><p class="look">Look in <b>Gaps</b></p></div></li>
+        <li><div class="q"><h3>What is starting to rise?</h3><p>New words in product names, Wikipedia views, openFDA reports, and links to Google and Pinterest Trends.</p><p class="look">Look in <b>Trends</b></p></div></li>
+        <li><div class="q"><h3>Who else is out there?</h3><p>Stores from a list of the top million websites that match your words, with the age of each store.</p><p class="look">Look in <b>Discover</b></p></div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 6. Playbook -->
+<section class="playbook" id="playbook">
+  <div class="track">
+    <div class="pull">
+      <div class="wrap said">
+        <h2>From “maybe” to launch in seven steps.</h2>
+        <p>The Brand Playbook keeps the order for you. It ticks steps off as you save your research, and always names the next one.</p>
+      </div>
+      <div class="rope" aria-hidden="true"></div>
+      <ol class="steps">
+        <li><div class="turn"><div class="front"><b>1</b><span>Pick one country where people pay by card</span></div><div class="back"><b>1</b><em aria-hidden="true">Pick one country where people pay by card</em><span>Choose the country before the product. Avoid places where most people pay cash on delivery.</span></div></div></li>
+        <li><div class="turn"><div class="front"><b>2</b><span>Study 3 to 5 competitors</span></div><div class="back"><b>2</b><em aria-hidden="true">Study 3 to 5 competitors</em><span>Look up active stores that sell something people use up and buy again every 30, 60 or 90 days.</span></div></div></li>
+        <li><div class="turn"><div class="front"><b>3</b><span>Check that you keep at least half of the price</span></div><div class="back"><b>3</b><em aria-hidden="true">Check that you keep at least half of the price</em><span>Read the offers of one strong competitor. Aim for a gross margin of 65 to 75%.</span></div></div></li>
+        <li><div class="turn"><div class="front"><b>4</b><span>Collect what real customers say</span></div><div class="back"><b>4</b><em aria-hidden="true">Collect what real customers say</em><span>Save 15 or more exact quotes from Amazon, Reddit or reviews.</span></div></div></li>
+        <li><div class="turn"><div class="front"><b>5</b><span>Find what competitors leave open</span></div><div class="back"><b>5</b><em aria-hidden="true">Find what competitors leave open</em><span>Improve on their 3 weakest parts, and never copy their text.</span></div></div></li>
+        <li><div class="turn"><div class="front"><b>6</b><span>Plan your first 12 ads</span></div><div class="back"><b>6</b><em aria-hidden="true">Plan your first 12 ads</em><span>Plan 6 videos and 6 images. Save 10 or more example ads.</span></div></div></li>
+        <li><div class="turn"><div class="front"><b>7</b><span>Watch competitors and prepare the launch</span></div><div class="back"><b>7</b><em aria-hidden="true">Watch competitors and prepare the launch</em><span>Track 3 to 5 close ones. Check their prices, offers, pages and reviews each week.</span></div></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Honest data -->
+<section class="honest" id="data">
+  <div class="wrap">
+    <h2>Signals, not sales figures.</h2>
+    <p class="big">No public source shows a competitor’s revenue or ad spend, and Research Desk does not pretend to know them. Use the numbers to decide what to look at next.</p>
+    <div class="two">
+      <div class="card">
+        <h3>What it reads</h3>
+        <ul class="reads">
+          <li>The store’s own public pages and product list</li>
+          <li>The Tranco traffic ranking</li>
+          <li>Review platforms such as Judge.me and Okendo</li>
+          <li>The Wayback Machine, for older homepages</li>
+          <li>Wikipedia views and openFDA reports</li>
+          <li>Domain records, for the age of a store</li>
+          <li>Exchange rates from the European Central Bank</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What it leaves alone</h3>
+        <ul class="nots">
+          <li><span>Pages that robots.txt closes</span></li>
+          <li><span>The Meta, TikTok and Trustpilot websites</span></li>
+          <li><span>Reviews a store prints on its own page</span></li>
+          <li><span>Accounts, subscriptions and paid data</span></li>
+          <li><span>Uploading your research</span></li>
+        </ul>
+        <p>Ad libraries open as links, with your search already filled in.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="yours">
+  <div class="wrap">
+    <figure class="shot">
+      <div><img src="images/plan-prices.webp" width="2040" height="1350" decoding="async" alt="The Plan prices page in Research Desk with the sleep capsules example: three cost fields, an ad cost slider and four offers, with the 3-pack marked Best for you."></div>
+      <figcaption>This is the app (in-app UI title: BrandPilot), with the same sleep capsules, under Product tools, Plan prices.</figcaption>
+    </figure>
+  </div>
+  <div class="wrap two">
+    <div class="lang">
+      <h2>English or Arabic</h2>
+      <p>Switch the language in Settings. The whole layout turns around with it.</p>
+      <div class="seg" role="group" aria-label="Language of the sample menu"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="ar" aria-pressed="false" lang="ar">العربية</button></div>
+      <ul class="menu" id="menu"><li>Brand Playbook</li><li>Search</li><li>Discover</li><li>My shops</li><li>Product tools</li><li>Customer words</li><li>Gaps</li><li>Watch</li></ul>
+    </div>
+    <div class="ai">
+      <h2>Let your AI do the reading</h2>
+      <p>Connect Claude Code or another AI app on your PC. Give it a code with a name, and choose what the code may do.</p>
+      <dl>
+        <div class="code"><dt>Research</dt><dd>Read everything, look up stores, check product pages and demand.</dd></div>
+        <div class="code"><dt>Research and save</dt><dd>Also save items and quotes, change shop options, add folders and run backups.</dd></div>
+      </dl>
+      <p>You see each code once. If a store page was not read, the AI is told “not read”, so it does not report a missing fact as zero.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. Start -->
+<section class="start" id="start">
+  <div class="hold">
+  <div class="wrap close">
+    <div class="how">
+      <h2>Your first five minutes</h2>
+      <p>You need a Windows PC and <a href="https://nodejs.org">Node.js</a> 24.15 or newer. Double-click <code>start.cmd</code>. The first run takes about a minute to install its parts, then the app opens in your browser. Keep the black window open while you work.</p>
+      <p class="btns"><a class="btn get" hidden>Get Research Desk</a></p>
+    <ol class="mins">
+      <li><b>Search a competitor.</b> Type their address, for example brand.com.</li>
+      <li><b>Press “Scan this store”.</b> It reads their offers, policies and landing pages.</li>
+      <li><b>Look up your own store.</b> Press “Mark as my store”, so others are compared with you.</li>
+      <li><b>Press “Track daily” on 3 to 5 stores.</b> Open Watch after a few days.</li>
+    </ol>
+    </div>
+    <div class="rig again" aria-hidden="true"></div>
+  </div>
+  </div>
+  <div class="wrap faq">
+    <h2>Before you ask</h2>
+    <details><summary>What does it cost?</summary><p>Nothing. There is no subscription, no account and no paid data behind it.</p></details>
+    <details><summary>Where is my research kept?</summary><p>On your PC. The app runs at an address only your computer can open. Once a day, while it is open, it makes a backup copy and keeps the last 14 days.</p></details>
+    <details><summary>Does it work with every store?</summary><p>It reads most from Shopify stores, because they usually publish a product list. Some stores hide theirs. The app then tells you what it could not read.</p></details>
+    <details><summary>Can I see their ads in the app?</summary><p>No. It opens the Meta, TikTok and Google ad libraries with your search filled in, and you can save the ads you like with a screenshot and notes.</p></details>
+    <details><summary>Which markets is it for?</summary><p>Any niche. The focus is on the US, the UK, Germany, Canada, Australia and New Zealand.</p></details>
+    <details><summary>Does it check stores while my PC is off?</summary><p>No. Daily checks run only while the app is open.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap"><a class="brand" href="#top"><svg aria-hidden="true"><use href="#mark"/></svg>Research Desk</a><p>Free competitor research on your own PC.</p><a href="#top">Back to the top</a></div>
+</footer>
+
+<script src="site/vendor/gsap.min.js"></script>
+<script src="site/vendor/ScrollTrigger.min.js"></script>
+<script src="site/vendor/matter.min.js"></script>
+<script src="site/main.js"></script>
+</body>
+</html>
