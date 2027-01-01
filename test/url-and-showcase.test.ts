@@ -68,3 +68,11 @@ test('restoreLibraryState preserves momentum sort key', () => {
   );
   assert.deepEqual(restored.sort, { key: 'momentum', desc: true });
 });
+
+test('useFocusTrap captures opener focus during render before useEffect so autoFocus cannot overwrite it', () => {
+  const src = readFileSync(new URL('../src/web/focus-trap.ts', import.meta.url), 'utf8');
+  const capturePos = src.indexOf('document.activeElement');
+  const effectPos = src.indexOf('useEffect(');
+  assert.ok(capturePos > 0 && effectPos > 0, 'expected opener capture and useEffect');
+  assert.ok(capturePos < effectPos, 'opener activeElement must be captured before useEffect runs');
+});

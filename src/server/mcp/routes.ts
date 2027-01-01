@@ -60,13 +60,6 @@ export function registerMcpRoutes(
       return c.json({ error: 'Forbidden cross-origin MCP request.' }, 403);
     }
 
-    const now = Date.now();
-    failureTimestamps = failureTimestamps.filter((ts) => now - ts < windowMs);
-    if (failureTimestamps.length >= maxFailures) {
-      c.header('Retry-After', String(Math.ceil(windowMs / 1000)));
-      return c.json({ error: 'Too many failed authentication attempts. Wait a minute and try again.' }, 429);
-    }
-
     const authHeader = c.req.header('authorization');
     let auth: { canSave: boolean } | null = null;
     if (token && verifyBearerToken(authHeader, token)) {
@@ -76,11 +69,16 @@ export function registerMcpRoutes(
       if (bearer) auth = codes.verify(bearer);
     }
     if (!auth) {
+      const now = Date.now();
+      failureTimestamps = failureTimestamps.filter((ts) => now - ts < windowMs);
+      if (failureTimestamps.length >= maxFailures) {
+        c.header('Retry-After', String(Math.ceil(windowMs / 1000)));
+        return c.json({ error: 'Too many failed authentication attempts. Wait a minute and try again.' }, 429);
+      }
       failureTimestamps.push(now);
       c.header('WWW-Authenticate', 'Bearer');
       return c.json({ error: MCP_AUTH_REQUIRED_ERROR }, 401);
     }
-    failureTimestamps = [];
 
     const contentType = c.req.header('content-type') ?? '';
     if (!/^application\/json\b/i.test(contentType.trim())) {

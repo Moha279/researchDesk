@@ -1,13 +1,29 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE =
   'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Saves/restores opener focus and traps Tab / Shift+Tab inside an open modal dialog. */
 export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, active: boolean): void {
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasActiveRef = useRef(false);
+
+  // Capture opener focus before commit so React's autoFocus inside the modal cannot overwrite it.
+  if (active && !wasActiveRef.current) {
+    wasActiveRef.current = true;
+    const el = typeof document !== 'undefined' ? document.activeElement : null;
+    openerRef.current =
+      el instanceof HTMLElement && (!containerRef.current || !containerRef.current.contains(el))
+        ? el
+        : null;
+  } else if (!active && wasActiveRef.current) {
+    wasActiveRef.current = false;
+    openerRef.current = null;
+  }
+
   useEffect(() => {
     if (!active) return;
-    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prev = openerRef.current;
     const getFocusable = () => {
       const el = containerRef.current;
       if (!el) return [];
