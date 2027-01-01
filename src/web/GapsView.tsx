@@ -2,6 +2,7 @@ import { Heading, Help } from './Help.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.ts';
 import { hrefFor, navigate } from './route.ts';
+import { safeHttpUrl } from './url.ts';
 import { CopyButton } from './CopyButton.tsx';
 import { NicheSelect } from './NicheSelect.tsx';
 import { MoreMenu } from './MoreMenu.tsx';
@@ -286,9 +287,13 @@ export function GapsView() {
                             </a>
                           </td>
                           <td>
-                            <a href={h.url} target="_blank" rel="noreferrer noopener">
-                              {lang === 'ar' ? <bdi>{h.title}</bdi> : h.title}
-                            </a>
+                            {safeHttpUrl(h.url) ? (
+                              <a href={safeHttpUrl(h.url)!} target="_blank" rel="noreferrer noopener">
+                                {lang === 'ar' ? <bdi>{h.title}</bdi> : h.title}
+                              </a>
+                            ) : (
+                              lang === 'ar' ? <bdi>{h.title}</bdi> : h.title
+                            )}
                             {!h.available && <div className="muted small">{bi('sold out', 'نافد')}</div>}
                           </td>
                           <td>

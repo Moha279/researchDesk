@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from './api.ts';
+import { useFocusTrap } from './focus-trap.ts';
 import { useI18n } from './i18n.tsx';
 import { formatArabicCount, formatShopsCount } from '../shared/i18n.ts';
 import { NICHE_PALETTE, type NicheInfo } from '../shared/niches.ts';
@@ -13,6 +14,8 @@ export function NichesDialog({ list, onChanged, onClose }: { list: NicheInfo[]; 
   const [newName, setNewName] = useState('');
   // Bumped after every save or refusal, so the rows redraw with the saved values (a refused name goes back).
   const [version, setVersion] = useState(0);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, true);
 
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -91,7 +94,7 @@ export function NichesDialog({ list, onChanged, onClose }: { list: NicheInfo[]; 
 
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dialog niches-dialog" role="dialog" aria-modal="true" aria-labelledby="niches-title">
+      <div ref={dialogRef} className="dialog niches-dialog" role="dialog" aria-modal="true" aria-labelledby="niches-title" tabIndex={-1}>
         <header className="dialog-head">
           <h2 id="niches-title">{bi('Niches', 'النيتشات')}</h2>
           <button type="button" className="btn ghost" onClick={onClose} aria-label={bi('Close', 'إغلاق')}>

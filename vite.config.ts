@@ -8,6 +8,19 @@ export default defineConfig({
   build: {
     outDir: '../../dist/web',
     emptyOutDir: true,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name(moduleId) {
+                return /[\\/]node_modules[\\/]/.test(moduleId) ? 'react-vendor' : null;
+              },
+            },
+          ],
+        },
+      },
+    },
   },
   server: {
     host: '127.0.0.1',

@@ -29,19 +29,10 @@ import {
   type Niche,
   type QuoteSource,
 } from '../shared/types.ts';
+import { useFocusTrap } from './focus-trap.ts';
+import { safeHttpUrl, safeImageUrl } from './url.ts';
 import { inspectHookLine, isColdAwareness } from '../shared/creative-matrix.ts';
 import { VOICE_KINDS, type VoiceKind } from '../shared/voice.ts';
-
-function safeImageSrc(src: string | null): string | null {
-  if (!src) return null;
-  if (/^\/uploads\/[a-zA-Z0-9._-]+$/.test(src)) return src;
-  try {
-    const u = new URL(src);
-    return u.protocol === 'http:' || u.protocol === 'https:' || u.protocol === 'blob:' ? u.href : null;
-  } catch {
-    return null;
-  }
-}
 
 export interface EditorDefaults {
   folderIds: number[];
@@ -192,6 +183,8 @@ export function ItemEditor({ item, defaults, folders, productKeyword = '', onClo
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, true);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((prev) => ({ ...prev, [key]: value }));
   const dirty = pendingImage !== null || JSON.stringify(draft) !== JSON.stringify(initial);
@@ -308,14 +301,15 @@ export function ItemEditor({ item, defaults, folders, productKeyword = '', onClo
     chooseImage(e.dataTransfer.files[0]);
   };
 
-  const shownImage = preview ?? safeImageSrc(draft.imageUrl.trim() || null);
+  const shownImage = preview ?? safeImageUrl(draft.imageUrl.trim() || null, { allowBlob: true });
+  const itemHref = safeHttpUrl(item?.url);
   const visibleFolders = folders.filter((f) => !f.archived || draft.folderIds.includes(f.id));
   const coldHook = isColdAwareness(draft.awareness || undefined);
   const hookCheck = draft.hookText.trim() && coldHook ? inspectHookLine(draft.hookText, productKeyword) : null;
 
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+      <div ref={dialogRef} className="dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabIndex={-1}>
         <header className="dialog-head">
           <h2 id="editor-title">{item ? bi('Edit item', 'تعديل العنصر') : bi('Add item', 'إضافة عنصر')}</h2>
           <button type="button" className="btn ghost" onClick={close} aria-label={bi('Close', 'إغلاق')}>
@@ -480,8 +474,8 @@ export function ItemEditor({ item, defaults, folders, productKeyword = '', onClo
                 >
                   <input value={draft.url} placeholder="https://…" onChange={(e) => set('url', e.target.value)} />
                 </Field>
-                {item?.url && (
-                  <a className="btn small open-link" href={item.url} target="_blank" rel="noreferrer noopener">
+                {itemHref && (
+                  <a className="btn small open-link" href={itemHref} target="_blank" rel="noreferrer noopener">
                     {bi('Open ↗', 'فتح ↗')}
                   </a>
                 )}

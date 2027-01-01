@@ -15,14 +15,19 @@ import type { BackupStatus } from '../shared/backup.ts';
 import type { DiscoverFilter, DiscoverList, DiscoverRow, DiscoverStatus } from '../shared/discover.ts';
 import type { McpCode } from '../shared/mcp.ts';
 
-const OFFLINE_MESSAGE = 'BrandPilot is not running. Start it with "npm start", then try again.';
+const isArDoc = () => typeof document !== 'undefined' && document.documentElement.lang === 'ar';
+
+const offlineMessage = () =>
+  isArDoc()
+    ? 'التطبيق غير قيد التشغيل. شغّله بالأمر "npm start" ثم حاول مرة أخرى.'
+    : 'BrandPilot is not running. Start it with "npm start", then try again.';
 
 /** fetch, but a dropped connection becomes a message that says what to do. */
 async function send(path: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(path, init);
   } catch {
-    throw new Error(OFFLINE_MESSAGE);
+    throw new Error(offlineMessage());
   }
 }
 
@@ -34,14 +39,20 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(data?.error ?? `Request failed (${res.status}).`);
+    throw new Error(
+      data?.error ?? (isArDoc() ? `فشل الطلب (${res.status}).` : `Request failed (${res.status}).`),
+    );
   }
   if (res.status === 204) return null as T;
   try {
     return (await res.json()) as T;
   } catch {
     // Usually the page is newer than the running app (it was updated but not restarted).
-    throw new Error('The app sent an unexpected answer. Close BrandPilot and start it again, then retry.');
+    throw new Error(
+      isArDoc()
+        ? 'أرسل التطبيق إجابة غير متوقعة. أغلقه ثم شغّله من جديد وحاول مرة أخرى.'
+        : 'The app sent an unexpected answer. Close BrandPilot and start it again, then retry.',
+    );
   }
 }
 
@@ -168,7 +179,9 @@ export const api = {
     form.append('file', file);
     const res = await send('/api/uploads', { method: 'POST', body: form });
     const data = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
-    if (!res.ok || !data?.url) throw new Error(data?.error ?? 'Upload failed.');
+    if (!res.ok || !data?.url) {
+      throw new Error(data?.error ?? (isArDoc() ? 'فشل رفع الصورة.' : 'Upload failed.'));
+    }
     return data.url;
   },
 };

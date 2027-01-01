@@ -58,7 +58,18 @@ export function DiscoverView() {
   const [error, setError] = useState<string | null>(null);
   // A list's visit is stamped once per page visit, so New tags stay while you stay on the page.
   const visited = useRef(new Set<number>());
-  const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
+  const reqSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      reqSeqRef.current++;
+    };
+  }, []);
+  const fail = (e: unknown) => {
+    if (mountedRef.current) setError(e instanceof Error ? e.message : String(e));
+  };
 
   const loadLists = useCallback(async () => {
     const data = await api.discover();
@@ -75,9 +86,11 @@ export function DiscoverView() {
   const loadRows = useCallback(
     async (offset: number) => {
       if (activeId === null) return;
+      const seq = ++reqSeqRef.current;
       const visit = !visited.current.has(activeId);
       visited.current.add(activeId);
       const res = await api.discoverRows(activeId, { ...filter, offset }, visit);
+      if (!mountedRef.current || seq !== reqSeqRef.current) return;
       setRows((old) => (offset === 0 ? res.rows : [...(old ?? []), ...res.rows]));
       setTotal(res.total);
     },

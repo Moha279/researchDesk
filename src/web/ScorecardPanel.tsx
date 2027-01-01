@@ -1,6 +1,7 @@
 import { Heading } from './Help.tsx';
 import { useState } from 'react';
 import { api } from './api.ts';
+import { safeHttpUrl, safeImageUrl } from './url.ts';
 import { formatPrice } from './format.ts';
 import { gaugeArc } from '../shared/insights.ts';
 import { useI18n } from './i18n.tsx';
@@ -76,14 +77,18 @@ export function ScorecardPanel({ report, onChanged }: { report: ShopReport; onCh
 
       <div className="answer-grid">
         <div className="answer-card hero-product">
-          {s.hero?.imageUrl && <img src={s.hero.imageUrl} alt="" loading="lazy" />}
+          {safeImageUrl(s.hero?.imageUrl) && <img src={safeImageUrl(s.hero?.imageUrl)!} alt="" loading="lazy" />}
           <div>
             <span className="tile-label">{bi('Main product', 'المنتج الرئيسي')}</span>
             {s.hero ? (
               <>
-                <a className="answer-title" href={s.hero.url} target="_blank" rel="noreferrer noopener">
-                  {lang === 'ar' ? <bdi>{s.hero.title}</bdi> : s.hero.title}
-                </a>
+                {safeHttpUrl(s.hero.url) ? (
+                  <a className="answer-title" href={safeHttpUrl(s.hero.url)!} target="_blank" rel="noreferrer noopener">
+                    {lang === 'ar' ? <bdi>{s.hero.title}</bdi> : s.hero.title}
+                  </a>
+                ) : (
+                  <span className="answer-title">{lang === 'ar' ? <bdi>{s.hero.title}</bdi> : s.hero.title}</span>
+                )}
                 <span className="muted small">
                   {s.hero.price !== null && <strong className="answer-price"><bdi dir="ltr">{formatPrice(s.hero.price, report.currency)}</bdi></strong>}{' '}
                   {localizeHeroHow(s.hero.how, lang)}

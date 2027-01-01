@@ -4,6 +4,7 @@ import { useShowAll } from './ShowAll.tsx';
 import { TeardownButton } from './TeardownButton.tsx';
 import { api } from './api.ts';
 import { timeAgo } from './format.ts';
+import { safeHttpUrl } from './url.ts';
 import { useI18n } from './i18n.tsx';
 import { formatRelativeTime } from '../shared/i18n.ts';
 import { FUNNEL_KIND_LABEL_AR } from '../shared/shop-ar.ts';
@@ -22,6 +23,7 @@ export function FunnelsPanel({ report, onUpdated }: { report: ShopReport; onUpda
   const domainRef = useRef(report.domain);
   domainRef.current = report.domain;
   const f = report.funnels;
+  const hasRead = !!f && f.readAt !== '';
 
   useEffect(() => {
     mountedRef.current = true;
@@ -67,7 +69,7 @@ export function FunnelsPanel({ report, onUpdated }: { report: ShopReport; onUpda
         <button type="button" className="btn" onClick={read} disabled={reading}>
           {reading
             ? bi('Reading sitemap…', 'جارٍ قراءة خريطة الموقع…')
-            : f
+            : hasRead
               ? bi('Read again', 'إعادة القراءة')
               : bi('Read landing pages', 'قراءة صفحات الهبوط')}
         </button>
@@ -87,8 +89,14 @@ export function FunnelsPanel({ report, onUpdated }: { report: ShopReport; onUpda
           )}
         </p>
       )}
+      {f && !hasRead && (
+        <>
+          {f.lastError && <p className="backup-error">{f.lastError}</p>}
+          <p className="muted small">{bi('Not read yet.', 'لم تُقرأ بعد.')}</p>
+        </>
+      )}
 
-      {f && (
+      {hasRead && f && (
         <>
           {f.lastError && <p className="backup-error">{f.lastError}</p>}
           {!f.sitemapFound ? (
@@ -144,15 +152,22 @@ export function FunnelsPanel({ report, onUpdated }: { report: ShopReport; onUpda
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((p) => (
+                    {rows.map((p) => {
+                      const pageHref = safeHttpUrl(p.url);
+                      const metaHref = safeHttpUrl(adLibraryLinks(`${report.domain}/pages/${p.slug}`, report.domain).meta);
+                      return (
                       <tr key={p.url}>
                         <td>
                           <span className="offer-badge">{kindLabel(p.kind)}</span>
                         </td>
                         <td>
-                          <a href={p.url} target="_blank" rel="noreferrer noopener">
+                          {pageHref ? (
+                            <a href={pageHref} target="_blank" rel="noreferrer noopener">
+                              <bdi>{p.title}</bdi>
+                            </a>
+                          ) : (
                             <bdi>{p.title}</bdi>
-                          </a>
+                          )}
                           <div className="muted small">
                             <bdi dir="ltr">/pages/{p.slug}</bdi>
                           </div>
@@ -160,9 +175,10 @@ export function FunnelsPanel({ report, onUpdated }: { report: ShopReport; onUpda
                         <td className="muted small">{p.lastmod ? <bdi dir="ltr">{p.lastmod}</bdi> : '—'}</td>
                         <td className="funnel-actions">
                           <TeardownButton url={p.url} />
+                          {metaHref && (
                           <a
                             className="btn ghost small"
-                            href={adLibraryLinks(`${report.domain}/pages/${p.slug}`, report.domain).meta}
+                            href={metaHref}
                             target="_blank"
                             rel="noreferrer noopener"
                             title={bi(
@@ -172,9 +188,11 @@ export function FunnelsPanel({ report, onUpdated }: { report: ShopReport; onUpda
                           >
                             {bi('Meta Ads ↗', 'إعلانات Meta ↗')}
                           </a>
+                          )}
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

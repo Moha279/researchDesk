@@ -1,6 +1,7 @@
 import { Heading, Help } from './Help.tsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.ts';
+import { safeHttpUrl } from './url.ts';
 import { CopyButton } from './CopyButton.tsx';
 import { TeardownButton } from './TeardownButton.tsx';
 import { useShowAll } from './ShowAll.tsx';
@@ -353,12 +354,18 @@ export function PriceMapView() {
                 </tr>
               </thead>
               <tbody>
-                {visibleRows.shown.map((r, i) => (
+                {visibleRows.shown.map((r, i) => {
+                  const rowHref = safeHttpUrl(r.url);
+                  return (
                   <tr key={`${r.domain}-${r.productId}-${r.variant}-${i}`}>
                     <td>
-                      <a href={r.url} target="_blank" rel="noreferrer noopener">
+                      {rowHref ? (
+                        <a href={rowHref} target="_blank" rel="noreferrer noopener">
+                          <bdi>{r.title.length > 60 ? `${r.title.slice(0, 59)}…` : r.title}</bdi>
+                        </a>
+                      ) : (
                         <bdi>{r.title.length > 60 ? `${r.title.slice(0, 59)}…` : r.title}</bdi>
-                      </a>
+                      )}
                       {r.variant && <div className="muted small">{r.variant}</div>}
                       {r.olderData && <div className="muted small">{bi('older data — refresh for all sizes', 'بيانات أقدم — حدّث لجلب كل الأحجام')}</div>}
                       <TeardownButton url={r.url} className="link-button small" />
@@ -373,7 +380,8 @@ export function PriceMapView() {
                     <td>{r.bestSeller ? <span className="best-badge" title={r.bestSeller.list}><bdi dir="ltr">#{r.bestSeller.position}</bdi></span> : '—'}</td>
                     <td>{r.available ? bi('yes', 'نعم') : bi('no', 'لا')}</td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

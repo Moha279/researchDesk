@@ -48,8 +48,16 @@ export type Route =
   | { view: 'shop'; domain: string }
   | { view: 'saved'; folderId: number | null };
 
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
 export function parseHash(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  const parts = hash.replace(/^#\/?/, '').split('/').map(safeDecode);
   if (parts[0] === 'shop' && parts[1]) return { view: 'shop', domain: parts[1] };
   if (parts[0] === 'shops') return { view: 'shops' };
   if (parts[0] === 'prices') return { view: 'prices' };
@@ -80,7 +88,7 @@ export function parseHash(hash: string): Route {
   }
   if (parts[0] === 'saved') {
     const id = Number(parts[1]);
-    return { view: 'saved', folderId: parts[1] && Number.isInteger(id) ? id : null };
+    return { view: 'saved', folderId: parts[1] && Number.isInteger(id) && id > 0 ? id : null };
   }
   return { view: 'search' };
 }
