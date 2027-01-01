@@ -348,3 +348,11 @@ test('bare International Shipping heading does not mark all markets yes', () => 
   assert.equal(f.shipsTo.UK.status, 'unknown');
   assert.equal(f.shipsTo.DE.status, 'unknown');
 });
+
+test('out-of-range numeric HTML entity is safe and unread policiesText returns empty', () => {
+  assert.doesNotThrow(() => htmlToText('<main><p>Bad &#999999999; entity &#x110000; ok</p></main>'));
+  assert.deepEqual(
+    policiesText({ readAt: '', facts: extractPolicies([ship('Free shipping over $50.')], []), pages: [], lastError: 'offline', lastTryAt: '2026-10-02T00:00:00.000Z' }),
+    [],
+  );
+});

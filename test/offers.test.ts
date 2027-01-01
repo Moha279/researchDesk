@@ -264,4 +264,5 @@ test('offer tiers keep their old reading (no false "offer changed" alerts)', () 
   assert.equal(bundleQuantity('3 Month Supply'), 3);
   assert.equal(bundleQuantity('Pack of 3'), null);
   assert.equal(bundleQuantity('Buy 2 Get 1 Free'), 3);
+  assert.equal(bundleQuantity('0-pack'), null);
 });

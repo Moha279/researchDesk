@@ -122,3 +122,16 @@ test('POST /api/shops/:domain/funnels returns updated report', async () => {
   const body = (await res.json()) as { report: { funnels: { pages: { slug: string }[] } } };
   assert.equal(body.report.funnels.pages[0].slug, 'vip-offer');
 });
+
+test('failed first funnel read leaves readAt empty and causes no false Watch alerts on next good read', () => {
+  const { shops, changes } = setup();
+  saveFunnels(shops, 'calmpaws.example', sampleRead([], { unreachable: true }), new Date('2026-10-02T00:00:00Z'));
+  const failed = shops.getReport('calmpaws.example')!.funnels!;
+  assert.equal(failed.readAt, '');
+  assert.equal(funnelsReadAt(shops.db, 'calmpaws.example'), null);
+  assert.deepEqual(changes(), []);
+
+  saveFunnels(shops, 'calmpaws.example', sampleRead(['vip-offer']), new Date('2026-10-09T00:00:00Z'));
+  assert.equal(funnelsReadAt(shops.db, 'calmpaws.example')?.toISOString(), '2026-10-09T00:00:00.000Z');
+  assert.deepEqual(changes(), []);
+});

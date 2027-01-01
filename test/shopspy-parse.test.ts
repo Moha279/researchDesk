@@ -192,3 +192,25 @@ test('STARTER_SEARCH_QUERIES and PRICE_MAP_STARTER_KEYWORDS stay non-domain and 
     assert.ok(kw.trim().length > 0 && kw.length <= 40, kw);
   }
 });
+
+test('robotsAllows prefers the BrandPilot group over the wildcard * group', () => {
+  const allowsBrandPilot = robotsAllows(`
+User-agent: *
+Disallow: /
+
+User-agent: BrandPilot
+Allow: /products.json
+Disallow: /checkout
+`);
+  assert.equal(allowsBrandPilot('/products.json'), true);
+  assert.equal(allowsBrandPilot('/checkout'), false);
+
+  const disallowsBrandPilot = robotsAllows(`
+User-agent: *
+Allow: /
+
+User-agent: BrandPilot/1.0
+Disallow: /products.json
+`);
+  assert.equal(disallowsBrandPilot('/products.json'), false);
+});

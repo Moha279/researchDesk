@@ -87,3 +87,19 @@ test('deleting a niche reports usage and clears it', async () => {
   const list = (await (await app.request('/api/niches')).json()) as { name: string }[];
   assert.deepEqual(list.map((n) => n.name), ['Health & Supplements', 'Home']);
 });
+
+test('partial invalid niche update leaves existing fields unchanged', async () => {
+  const db = openDatabase(':memory:');
+  const app = createApp({ repo: createRepo(db), uploadsDir: '.' });
+  const before = ((await (await app.request('/api/niches')).json()) as { id: number; colour: string; name: string }[])[0]!;
+  const otherColour = NICHE_PALETTE.find((c) => c !== before.colour)!;
+  const bad = await app.request(`/api/niches/${before.id}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ colour: otherColour, name: '   ' }),
+  });
+  assert.equal(bad.status, 400);
+  const after = ((await (await app.request('/api/niches')).json()) as { id: number; colour: string; name: string }[])[0]!;
+  assert.equal(after.colour, before.colour);
+  assert.equal(after.name, before.name);
+});

@@ -185,3 +185,22 @@ test('both sources offline: tried again the same day', async () => {
   await reader.read('pupford.com');
   assert.ok(calls > first);
 });
+
+test('offline RDAP bootstrap schedules same-day retry instead of 30-day wait', async () => {
+  const db = openDatabase(':memory:');
+  let now = NOW.getTime();
+  let rdapCalls = 0;
+  const fetcher: Fetcher = async (url) => {
+    if (url === IANA_RDAP_URL) {
+      rdapCalls++;
+      throw new Error('offline');
+    }
+    return { status: 200, contentType: 'application/json', body: '[["timestamp"],["20210601000000"]]', finalUrl: url };
+  };
+  const reader = createAgeReader({ db, fetcher, now: () => new Date(now), pauseMs: 0 });
+  assert.deepEqual(await reader.read('pupford.com'), { registeredAt: null, firstArchivedAt: '2021-06-01' });
+  const afterFirst = rdapCalls;
+  now += 7 * 60 * 60 * 1000;
+  await reader.read('pupford.com');
+  assert.ok(rdapCalls > afterFirst, 'should retry RDAP after ~6h when bootstrap failed');
+});

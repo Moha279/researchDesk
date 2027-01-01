@@ -98,3 +98,24 @@ test('image upload is saved and removed with its last item', async () => {
   assert.equal((await app.request('/api/uploads', { method: 'POST', body: text })).status, 400);
   cleanup();
 });
+
+test('nullable ad fields can be cleared with null', async () => {
+  const { call, cleanup } = setup();
+  const createdRes = await call('POST', '/api/items', {
+    type: 'ad',
+    title: 'Test ad',
+    details: { platform: 'meta', format: 'video', awareness: 'unaware' },
+  });
+  assert.equal(createdRes.status, 201);
+  const created = createdRes.body;
+  assert.equal(created.details.platform, 'meta');
+  const clearedRes = await call('PATCH', `/api/items/${created.id}`, {
+    details: { platform: null, format: null, awareness: null },
+  });
+  assert.equal(clearedRes.status, 200);
+  const cleared = clearedRes.body;
+  assert.equal(cleared.details.platform, undefined);
+  assert.equal(cleared.details.format, undefined);
+  assert.equal(cleared.details.awareness, undefined);
+  cleanup();
+});

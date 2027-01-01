@@ -105,4 +105,8 @@ test('funnelsText formats discovered funnel pages for Ask Claude', () => {
   assert.match(text, /Advertorial: Why Vets Recommend Uvola/);
   assert.match(text, /https:\/\/shop\.example\/pages\/why-vets-recommend-uvola/);
   assert.match(text, /updated 2026-10-20/);
+  assert.deepEqual(
+    funnelsText({ readAt: '', sitemapFound: false, standardCount: 0, standardExamples: [], lastError: 'offline', lastTryAt: '2026-10-21T00:00:00.000Z', pages: [] }),
+    [],
+  );
 });

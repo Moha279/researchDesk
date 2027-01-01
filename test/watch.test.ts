@@ -236,3 +236,20 @@ test('funnel changes have their own Watch chip and count', () => {
   assert.equal(only.summary.funnelChanges, 1);
   assert.equal(only.summary.newProducts, 0);
 });
+
+test('rankChange requires fresh reading, full span, and small gap', async () => {
+  const { db } = await twoChecks();
+  const ins = db.prepare('INSERT INTO shop_ranks (domain, date, rank) VALUES ($d, $date, $rank)');
+  ins.run({ d: 'calm.example', date: '2026-10-01', rank: 5000 });
+  ins.run({ d: 'calm.example', date: '2026-10-15', rank: 4000 });
+  // Full 7d span missing a reading near 2026-10-08 -> rank is null.
+  const week = buildWatchReport(db, { days: 7, niche: null, now: new Date('2026-10-16T00:00:00Z') }).shops[0]!.rank;
+  assert.equal(week, null);
+  // Stale (>14d after 2026-10-15) -> rank is null.
+  const stale = buildWatchReport(db, { days: 30, niche: null, now: new Date('2026-11-15T00:00:00Z') }).shops[0]!.rank;
+  assert.equal(stale, null);
+  // Valid 7d reading added near 2026-10-08 -> positive climb (4500 -> 4000 = +500).
+  ins.run({ d: 'calm.example', date: '2026-10-08', rank: 4500 });
+  const fresh = buildWatchReport(db, { days: 7, niche: null, now: new Date('2026-10-16T00:00:00Z') }).shops[0]!.rank;
+  assert.deepEqual(fresh, { latest: 4000, change: 500 });
+});

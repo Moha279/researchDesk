@@ -947,3 +947,18 @@ test('a store cannot break the size limit with a huge product id, currency, coun
   assert.ok(summary.hero.id.length < 200);
   assert.match(summary.shortened, /Shortened/);
 });
+
+test('failed first policies and funnels reads report not read instead of empty facts', () => {
+  const base = makeBigReport();
+  const report = {
+    ...base,
+    policies: { readAt: '', facts: base.policies!.facts, pages: [], lastError: 'offline', lastTryAt: '2026-12-16T00:00:00.000Z' },
+    funnels: { readAt: '', sitemapFound: false, standardCount: 0, standardExamples: [], pages: [], lastError: 'offline', lastTryAt: '2026-12-16T00:00:00.000Z' },
+  } as ShopReport;
+  const summary = summarizeShop(report) as any;
+  assert.equal(summary.policies.status, 'not read');
+  assert.equal(summary.funnels.status, 'not read');
+  const details = shopSections(report, ['policies', 'funnels']) as any;
+  assert.equal(details.sections.policies.status, 'not read');
+  assert.equal(details.sections.funnels.status, 'not read');
+});

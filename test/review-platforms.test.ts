@@ -121,3 +121,29 @@ test('reads to one platform host take turns, and robots.txt is read once', async
   assert.equal(robotsReads, 1);
   assert.ok(starts[1] - starts[0] >= 55, `${starts[1] - starts[0]} ms apart`);
 });
+
+test('unreachable robots.txt is not cached and missing star breakdown returns null shares', async () => {
+  let robotsCalls = 0;
+  let online = false;
+  const fetcher: Fetcher = async (url) => {
+    if (url.endsWith('/robots.txt')) {
+      robotsCalls++;
+      if (!online) throw new Error('offline');
+      return { status: 404, contentType: 'text/plain', body: '', finalUrl: url };
+    }
+    return { status: 200, contentType: 'application/json', body: fixture('okendo-product.json'), finalUrl: url };
+  };
+  const cache = new Map();
+  assert.equal(await readReviews('https://retry.example/a', 'okendo', fetcher, cache, { gapMs: 0 }), null);
+  assert.equal(cache.size, 0);
+  online = true;
+  assert.equal((await readReviews('https://retry.example/a', 'okendo', fetcher, cache, { gapMs: 0 }))?.count, 13195);
+  assert.equal(robotsCalls, 2);
+
+  const okNoBreakdown = parseReviewAnswer('okendo', JSON.stringify({ reviewAggregate: { ratingAndReviewCount: 50, ratingAndReviewValuesTotal: 225 } }))!;
+  assert.equal(okNoBreakdown.fiveShare, null);
+  assert.equal(okNoBreakdown.lowShare, null);
+  const tpNoBreakdown = parseReviewAnswer('trustpilot', JSON.stringify({ businessEntity: { numberOfReviews: { total: 40 }, stars: 4.2 } }))!;
+  assert.equal(tpNoBreakdown.fiveShare, null);
+  assert.equal(tpNoBreakdown.lowShare, null);
+});

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stripHtmlBlocks, stripHtmlComments, stripHtmlTags } from '../src/server/strip-html.ts';
+import { stripHtmlBlocks, stripHtmlComments, stripHtmlTags } from '../src/shared/strip-html.ts';
 
 test('stripHtmlBlocks removes script, style, and svg blocks case-insensitively', () => {
   const html = 'A<SCRIPT type="text/javascript">alert(1)</SCRIPT >B<style>.x{}</style>C<svg><path d="1"/></svg>D';
@@ -25,4 +25,12 @@ test('stripHtmlComments removes closed and unclosed comments', () => {
 
 test('stripHtmlTags strips tags and keeps stray <', () => {
   assert.equal(stripHtmlTags('<b>Hi</b> 2 < 5').replace(/\s+/g, ' ').trim(), 'Hi 2 < 5');
+});
+
+test('stripHtmlBlocks handles 20,000 self-closing svg tags in linear time', () => {
+  const html = 'start' + '<svg/>'.repeat(20_000) + 'end';
+  const t0 = Date.now();
+  const out = stripHtmlBlocks(html, ['svg']).replace(/\s+/g, ' ').trim();
+  assert.ok(Date.now() - t0 < 200, `stripHtmlBlocks took too long: ${Date.now() - t0}ms`);
+  assert.equal(out, 'start end');
 });

@@ -66,3 +66,9 @@ test('tools and playbook sub-tabs deep-link cleanly and ignore unknown tabs', ()
   assert.deepEqual(parseHash('#/playbook/unknown'), { view: 'playbook' });
   assert.equal(hrefFor({ view: 'playbook', tab: 'tasks' }), '#/playbook/tasks');
 });
+
+test('malformed percent-encoding and non-positive folder ids are handled safely', () => {
+  assert.doesNotThrow(() => parseHash('#/shop/%E0%A4%A'));
+  assert.deepEqual(parseHash('#/saved/0'), { view: 'saved', folderId: null });
+  assert.deepEqual(parseHash('#/saved/-5'), { view: 'saved', folderId: null });
+});
