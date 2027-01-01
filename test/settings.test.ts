@@ -43,21 +43,23 @@ test('parseHash and hrefFor handle settings routes and fall back on unknown sect
   assert.equal(hrefFor({ view: 'settings', section: 'niches' }), '#/settings/niches');
 });
 
-test('styles.css uses data-theme instead of prefers-color-scheme and index.html sets data-theme before main.tsx', () => {
+test('styles.css uses data-theme instead of prefers-color-scheme and index.html loads /theme-init.js before main.tsx', () => {
   const css = read('../src/web/styles.css');
   const html = read('../src/web/index.html');
+  const boot = read('../src/web/public/theme-init.js');
 
   assert.doesNotMatch(css, /prefers-color-scheme/);
   assert.match(css, /:root\[data-theme='dark'\]/);
   assert.match(css, /:where\(:root\[data-theme='dark'\]\)/);
 
-  const themePos = html.indexOf('data-theme') >= 0 ? html.indexOf('data-theme') : html.indexOf('dataset.theme');
+  const scriptPos = html.indexOf('/theme-init.js');
   const mainPos = html.indexOf('main.tsx');
-  assert.ok(themePos >= 0, 'index.html should set data-theme');
+  assert.ok(scriptPos >= 0, 'index.html should load /theme-init.js');
   assert.ok(mainPos >= 0, 'index.html should load main.tsx');
-  assert.ok(themePos < mainPos, 'index.html should set data-theme before main.tsx loads');
-  assert.ok(html.includes(THEME_STORAGE_KEY), 'index.html should read THEME_STORAGE_KEY');
-  assert.match(html, /try\s*\{/, 'index.html theme boot script should guard storage with try/catch');
+  assert.ok(scriptPos < mainPos, 'index.html should load /theme-init.js before main.tsx');
+  assert.ok(boot.includes('dataset.theme'), 'theme-init.js should set dataset.theme');
+  assert.ok(boot.includes(THEME_STORAGE_KEY), 'theme-init.js should read THEME_STORAGE_KEY');
+  assert.match(boot, /try\s*\{/, 'theme-init.js should guard storage with try/catch');
 });
 
 test('LangToggle moves from Sidebar and App into SettingsView, and SettingsView renders General, Data and Niches', () => {

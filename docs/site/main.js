@@ -123,7 +123,9 @@ const LINKS = { getIt: "https://github.com/Moha279/researchDesk" };
     single = shares(one, ads);
     $("b", whole).textContent = usd(one.revenue);
     [one.cogs, one.parcel, one.paymentFee, ads, oneAfter].forEach((v, i) => {
-      keyEls[i].innerHTML = `${keyNames[i]} <b>${v < 0 ? "-" : ""}${usd(Math.abs(v))}</b>`;
+      const b = document.createElement("b");
+      b.textContent = `${v < 0 ? "-" : ""}${usd(Math.abs(v))}`;
+      keyEls[i].replaceChildren(`${keyNames[i]} `, b);
     });
     drawCut(cuts);
     const best = rows.reduce((a, b) => (b.profit > a.profit ? b : a));

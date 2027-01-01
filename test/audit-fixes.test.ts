@@ -7,6 +7,8 @@ import { openDatabase } from '../src/server/db.ts';
 import { createRepo } from '../src/server/repo.ts';
 import { createApp } from '../src/server/app.ts';
 import { createMcpCodes } from '../src/server/mcp/codes.ts';
+import { UPLOAD_PATH } from '../src/server/http-helpers.ts';
+import { sanitizeErrorPaths } from '../src/server/mcp/server.ts';
 import {
   isPrivateIp,
   isPublicWebPage,
@@ -98,7 +100,42 @@ test('Fix 3 & 4: /api/* blocks cross-origin and text/plain CSRF, and /api/upload
     assert.equal(localOk.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(localOk.headers.get('x-frame-options'), 'DENY');
     assert.equal(localOk.headers.get('referrer-policy'), 'no-referrer');
-    assert.equal(localOk.headers.get('content-security-policy'), "frame-ancestors 'none'");
+    const csp = localOk.headers.get('content-security-policy') ?? '';
+    assert.match(csp, /frame-ancestors 'none'/);
+    assert.match(csp, /script-src 'self'/);
+
+    const wrongPortOrigin = await app.request('/api/items', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'http://localhost:9999', host: '127.0.0.1:5317' },
+      body: JSON.stringify({ type: 'ad', title: 'csrf' }),
+    });
+    assert.equal(wrongPortOrigin.status, 403);
+
+    const noTypeMcpCode = await app.request('/api/mcp-codes', {
+      method: 'POST',
+      body: JSON.stringify({ label: 'bad' }),
+    });
+    assert.equal(noTypeMcpCode.status, 415);
+
+    const nullBody = await app.request('/api/items', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: 'null',
+    });
+    assert.equal(nullBody.status, 400);
+
+    const hugeBody = await app.request('/api/items', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'ad', title: 'x'.repeat(1_100_000) }),
+    });
+    assert.equal(hugeBody.status, 413);
+
+    assert.equal(UPLOAD_PATH.test('/uploads/abc-123.png'), true);
+    assert.equal(UPLOAD_PATH.test('/uploads/..'), false);
+    assert.equal(UPLOAD_PATH.test('/uploads/../secret.png'), false);
+    assert.equal(UPLOAD_PATH.test('/uploads/.hidden.png'), false);
+    assert.equal(UPLOAD_PATH.test('/uploads/evil.svg'), false);
 
     const localhostOk = await app.request('/api/items', {
       method: 'GET',
@@ -109,6 +146,9 @@ test('Fix 3 & 4: /api/* blocks cross-origin and text/plain CSRF, and /api/upload
     for (const [method, url] of [['GET', '/api/items'], ['GET', '/api/backup'], ['POST', '/mcp']] as const) {
       const badHost = await app.request(url, { method, headers: { host: 'evil.example:5317' } });
       assert.equal(badHost.status, 403, `${method} ${url} must reject foreign Host`);
+      assert.equal(badHost.headers.get('x-content-type-options'), 'nosniff');
+      assert.equal(badHost.headers.get('x-frame-options'), 'DENY');
+      assert.match(badHost.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/);
     }
 
     const encodedLineCsrf = await app.request('/api/items%0a', {
@@ -192,4 +232,38 @@ test('Fix 5, 7, 9: shared runtime, Vite /mcp proxy, BrandPilot User-Agent, and d
   assert.doesNotMatch(css, /\.brand-sub\b/);
   assert.doesNotMatch(css, /\.playbook-next-row\b/);
   assert.doesNotMatch(css, /\.playbook-next-meta\b/);
+});
+
+test('MCP auth rate limit returns 429 with Retry-After and sanitizeErrorPaths scrubs paths', async () => {
+  const uploadsDir = mkdtempSync(join(tmpdir(), 'bp-audit-rl-'));
+  const db = openDatabase(':memory:');
+  const repo = createRepo(db);
+  const app = createApp({
+    repo,
+    uploadsDir,
+    authRateLimit: { maxFailures: 2, windowMs: 60_000 },
+  });
+  try {
+    const attempt = () =>
+      app.request('/mcp', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer wrong' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+      });
+    assert.equal((await attempt()).status, 401);
+    assert.equal((await attempt()).status, 401);
+    const limited = await attempt();
+    assert.equal(limited.status, 429);
+    assert.ok(Number(limited.headers.get('retry-after')) >= 1);
+  } finally {
+    db.close();
+    rmSync(uploadsDir, { recursive: true, force: true });
+  }
+
+  const scrubbedWin = sanitizeErrorPaths('Failed reading C:\\Users\\alice\\Research Desk backups\\2026-12-14');
+  assert.doesNotMatch(scrubbedWin, /alice|Research Desk backups/i);
+  const scrubbedUnc = sanitizeErrorPaths('Open \\\\fileserver\\private\\db failed');
+  assert.doesNotMatch(scrubbedUnc, /fileserver|private/i);
+  const scrubbedMnt = sanitizeErrorPaths('EACCES /mnt/c/Users/alice/data/research.db');
+  assert.doesNotMatch(scrubbedMnt, /\/mnt\/c|alice/i);
 });

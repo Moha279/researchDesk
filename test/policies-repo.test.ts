@@ -213,3 +213,16 @@ test('checkPolicies shares one in-flight read when called twice at once', async 
   ]);
   assert.equal(homeFetches, 1);
 });
+
+test('failed first policy read leaves readAt empty and causes no false Watch alerts on next good read', () => {
+  const { shops, changes } = setup();
+  savePolicies(shops, 'calmpaws.example', read({}, { unreachable: true }), new Date('2026-10-02T00:00:00Z'));
+  const failed = shops.getReport('calmpaws.example')!.policies!;
+  assert.equal(failed.readAt, '');
+  assert.equal(policiesReadAt(shops.db, 'calmpaws.example'), null);
+  assert.deepEqual(changes(), []);
+
+  savePolicies(shops, 'calmpaws.example', read({ ship: 'Free shipping on orders over $50.' }), new Date('2026-10-09T00:00:00Z'));
+  assert.equal(policiesReadAt(shops.db, 'calmpaws.example')?.toISOString(), '2026-10-09T00:00:00.000Z');
+  assert.deepEqual(changes(), []);
+});

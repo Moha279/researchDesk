@@ -179,3 +179,28 @@ test('single point, zero growth, and negative growth', () => {
   storeReviewCounts(db2, 'shop.example', '2026-10-31', new Map([['p1', rd(95)]]));
   assert.equal(reviewSeries(db2, 'shop.example')!.growth30d, -5);
 });
+
+test('disjoint consecutive product sets break growth, stale readings return null when now is passed, and same-ms hero keeps set <= 11', () => {
+  const { db } = shopDb();
+  storeReviewCounts(db, 'shop.example', '2026-10-01', new Map([['p1', rd(10)]]));
+  storeReviewCounts(db, 'shop.example', '2026-10-05', new Map([['p2', rd(20)]]));
+  storeReviewCounts(db, 'shop.example', '2026-10-09', new Map([['p2', rd(25)]]));
+  const broken = reviewSeries(db, 'shop.example')!;
+  assert.equal(broken.growth7d, null);
+
+  const { db: db2 } = shopDb();
+  storeReviewCounts(db2, 'shop.example', '2026-10-01', new Map([['p1', rd(100)]]));
+  storeReviewCounts(db2, 'shop.example', '2026-10-08', new Map([['p1', rd(120)]]));
+  assert.equal(reviewSeries(db2, 'shop.example', new Date('2026-10-10T00:00:00Z'))!.growth7d, 20);
+  assert.equal(reviewSeries(db2, 'shop.example', new Date('2026-11-01T00:00:00Z'))!.growth7d, null);
+
+  const { db: db3 } = shopDb();
+  const fixedNow = new Date('2026-10-15T12:00:00.000Z');
+  const items = Array.from({ length: 12 }, (_, i) => product(i + 1));
+  ensureReviewSet(db3, 'shop.example', items, fixedNow, 'p12');
+  ensureReviewSet(db3, 'shop.example', items, fixedNow, 'p11');
+  const rows = db3.prepare("SELECT product_id FROM review_set WHERE domain = 'shop.example'").all() as { product_id: string }[];
+  assert.ok(rows.length <= 11, `expected <= 11 review_set rows, got ${rows.length}`);
+  assert.ok(rows.some((r) => r.product_id === 'p11'));
+  assert.ok(!rows.some((r) => r.product_id === 'p12'));
+});

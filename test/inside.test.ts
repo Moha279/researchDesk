@@ -139,3 +139,14 @@ test('plant parts do not split an ingredient into two rows', () => {
   assert.equal(nameKey('Beet Root Powder'), 'beet');
   assert.notEqual(nameKey('Turmeric Root'), nameKey('Curcumin'));
 });
+
+test('costPerServing guards zero, negative, and non-finite inputs', () => {
+  const zero = costPerServing({ ...empty, servings: 0, price: { amount: 30, kind: 'one-time' } }, 'USD', null);
+  assert.equal(zero, null);
+  const neg = costPerServing({ ...empty, servings: 30, price: { amount: -10, kind: 'one-time' } }, 'USD', null);
+  assert.equal(neg, null);
+  const inf = costPerServing({ ...empty, servings: Number.POSITIVE_INFINITY, price: { amount: 30, kind: 'one-time' } }, 'USD', null);
+  assert.equal(inf, null);
+  const ok = costPerServing({ ...empty, servings: 30, price: { amount: 60, kind: 'one-time' } }, 'USD', null);
+  assert.equal(ok?.amount, 2);
+});

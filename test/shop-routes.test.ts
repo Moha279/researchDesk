@@ -95,6 +95,9 @@ test('tracking, listing and errors', async () => {
   const badPatch = await call('PATCH', '/api/shops/calmpaws.example', { tracked: false, niche: 'bad' });
   assert.equal(badPatch.status, 400);
   assert.equal((await call('GET', '/api/shops')).body[0].tracked, true);
+  const badMinePatch = await call('PATCH', '/api/shops/calmpaws.example', { mine: true, niche: 'bad' });
+  assert.equal(badMinePatch.status, 400);
+  assert.equal((await call('GET', '/api/shops/calmpaws.example')).body.report.mine, false);
   assert.equal((await call('GET', '/api/shops/calmpaws.example')).body.report.theme, 'Dawn');
   assert.equal((await call('GET', '/api/shops/unknown.example')).status, 404);
 

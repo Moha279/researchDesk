@@ -363,6 +363,63 @@ test('MCP fixes: create_niche tags, offer_margins flat costs, auto voice-tagged 
     const bNow = await callTool(5, 'manage_workspace', { action: 'backup_now' });
     assert.equal(bNow.isError, true);
     assert.doesNotMatch(String(bNow.data.error), /secretuser/i);
+
+    const noFreeShip = await callTool(6, 'evaluate_launch_math', {
+      calculator: 'offer_margins',
+      input: { singlePrice: 39, unitCost: 8, shippingCost: 5, freeShippingOver: 0 },
+    });
+    assert.equal(noFreeShip.isError, false);
+    const rows = noFreeShip.data.rows as { revenue: number }[];
+    assert.ok(rows.every((r) => r.revenue > 0 && Number.isFinite(r.revenue)));
+    assert.ok(rows[2]!.revenue > 68, 'freeShippingOver: 0 disables free shipping threshold');
+
+    const badNum = await callTool(7, 'evaluate_launch_math', {
+      calculator: 'offer_margins',
+      input: { singlePrice: 'NaN', unitCost: 8, shippingCost: 5 },
+    });
+    assert.equal(badNum.isError, false);
+    assert.ok(Number.isFinite((badNum.data.rows as { revenue: number }[])[0]!.revenue));
+
+    const brokenHandler = createMcpHandler({
+      request: async () => new Response(JSON.stringify({ error: 'db locked' }), { status: 500, headers: { 'content-type': 'application/json' } }),
+      canSave: false,
+    });
+    const badRes = await brokenHandler({ jsonrpc: '2.0', id: 8, method: 'resources/read', params: { uri: 'brandpilot://workspace/summary' } });
+    assert.ok(badRes && 'error' in badRes && badRes.error, 'readResource must surface error instead of returning 0');
+
+    const { createShopsRepo } = await import('../src/server/shopspy/shops-repo.ts');
+    const shops = createShopsRepo(db);
+    shops.saveCheck(
+      {
+        domain: 'hidden.example',
+        url: 'https://hidden.example/',
+        home: { name: 'Hidden', description: null, imageUrl: null, isShopify: false, myshopifyDomain: null, theme: null, currency: 'USD', socials: {}, tech: [] },
+        country: null,
+        products: null,
+        productsTruncated: false,
+        ranks: [],
+        notes: [],
+      },
+      new Date('2026-12-01T00:00:00Z'),
+    );
+    const listApp = createApp({ repo, uploadsDir, shops: { shops }, mcpCodes: codes });
+    const listRes = await listApp.request('/mcp', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'list_shops', arguments: {} } }),
+    });
+    const listJson = JSON.parse(((await listRes.json()) as { result: { content: { text: string }[] } }).result.content[0]!.text) as { shops: { domain: string; productCount: unknown }[] };
+    assert.equal(listJson.shops.find((s) => s.domain === 'hidden.example')!.productCount, 'not read');
+
+    const optRes = await listApp.request('/mcp', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'set_shop_options', arguments: { domain: 'hidden.example', tracked: true } } }),
+    });
+    const optJson = JSON.parse(((await optRes.json()) as { result: { content: { text: string }[] } }).result.content[0]!.text) as { tracked: boolean; summary?: unknown };
+    assert.equal(optJson.tracked, true);
+    assert.ok(optJson.summary && typeof optJson.summary === 'object');
+    assert.ok(JSON.stringify(optJson).length < 6000);
   } finally {
     db.close();
     rmSync(uploadsDir, { recursive: true, force: true });

@@ -99,6 +99,10 @@ test('lists can be created, edited and deleted; edits rescan', async () => {
   assert.equal(created.body.matchCount, 1);
   const edited = await call('PATCH', `/api/discover/lists/${created.body.id}`, { words: 'woof' });
   assert.equal(edited.body.matchCount, 0);
+  const badEdit = await call('PATCH', `/api/discover/lists/${created.body.id}`, { name: 'ShouldNotPersist', words: 'ox' });
+  assert.equal(badEdit.status, 400);
+  const afterBad = (await call('GET', '/api/discover')).body.lists.find((l: { id: number }) => l.id === created.body.id) as { name: string };
+  assert.equal(afterBad.name, 'Puppies');
   assert.equal((await call('DELETE', `/api/discover/lists/${created.body.id}`)).status, 204);
   assert.equal((await call('GET', `/api/discover/lists/${created.body.id}/rows`)).status, 404);
 });
