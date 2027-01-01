@@ -159,9 +159,9 @@ function qs(entries: Record<string, string | number | boolean | undefined | null
 
 export function sanitizeErrorPaths(message: string): string {
   return message
-    .replace(/[A-Za-z]:[\\/][^\r\n"'`,;)]+/g, '<local-path>')
+    .replace(/(?<![A-Za-z])[A-Za-z]:[\\/](?!\/)[^\r\n"'`,;)]+/g, '<local-path>')
     .replace(/\\\\[^\s\\]+[\\/][^\r\n"'`,;)]+/g, '<local-path>')
-    .replace(/\/(?:Users|home|mnt|var|tmp|opt|etc)\/[^\r\n"'`,;)]+/g, '<local-path>');
+    .replace(/(?<![A-Za-z0-9.:-])\/(?:Users|home|mnt|var|tmp|opt|etc)\/[^\r\n"'`,;)]+/g, '<local-path>');
 }
 
 function normalizeDiscoverMarket(raw: unknown): string | undefined {

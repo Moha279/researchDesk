@@ -95,7 +95,14 @@ const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port }, () => {
 
 let closing = false;
 function shutdown() {
-  if (closing) return;
+  if (closing) {
+    try {
+      db.close();
+    } catch {
+      // Ignore close errors during forced shutdown.
+    }
+    process.exit(1);
+  }
   closing = true;
   for (const timer of timers) {
     clearTimeout(timer);
@@ -109,6 +116,20 @@ function shutdown() {
     }
     process.exit(0);
   });
+  if ('closeIdleConnections' in server && typeof server.closeIdleConnections === 'function') {
+    server.closeIdleConnections();
+  }
+  setTimeout(() => {
+    if ('closeAllConnections' in server && typeof server.closeAllConnections === 'function') {
+      server.closeAllConnections();
+    }
+    try {
+      db.close();
+    } catch {
+      // Ignore close errors during shutdown.
+    }
+    process.exit(0);
+  }, 2000).unref();
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

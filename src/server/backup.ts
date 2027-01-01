@@ -1,12 +1,14 @@
 // Daily copies of the database and screenshots, outside the project folder (spec §2).
 import type { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import { cp, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BackupStatus } from '../shared/backup.ts';
 
 const DATED = /^\d{4}-\d{2}-\d{2}$/;
+const PREVIOUS_RE = /^previous-(\d{4}-\d{2}-\d{2})-[0-9a-f]+$/;
+const UNFINISHED_RE = /^unfinished-(\d{4}-\d{2}-\d{2})-[0-9a-f]+$/;
 const INFO_FILE = 'backup-info.json';
 const PARTIAL_PREFIX = 'unfinished-';
 
@@ -36,6 +38,27 @@ export async function runBackup(
   const partial = join(opts.backupRoot, `${PARTIAL_PREFIX}${day}-${suffix}`);
   const previous = join(opts.backupRoot, `previous-${day}-${suffix}`);
   await mkdir(opts.backupRoot, { recursive: true });
+  const existing = await readdir(opts.backupRoot);
+  for (const name of existing) {
+    const m = PREVIOUS_RE.exec(name);
+    if (!m) continue;
+    const d = m[1]!;
+    const target = join(opts.backupRoot, d);
+    if (!existsSync(target)) {
+      await rename(join(opts.backupRoot, name), target).catch(() => {});
+    }
+  }
+  const dayMs = 24 * 60 * 60 * 1000;
+  for (const name of await readdir(opts.backupRoot)) {
+    const m = UNFINISHED_RE.exec(name) ?? PREVIOUS_RE.exec(name);
+    if (!m) continue;
+    const d = m[1]!;
+    const full = join(opts.backupRoot, name);
+    const st = await stat(full).catch(() => null);
+    if (d < day || (st !== null && opts.now.getTime() - st.mtimeMs > dayMs)) {
+      await rm(full, { recursive: true, force: true }).catch(() => {});
+    }
+  }
   await rm(partial, { recursive: true, force: true });
   await mkdir(partial);
   try {

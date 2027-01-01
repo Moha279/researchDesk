@@ -112,3 +112,27 @@ test('a backup that never finishes (blocked folder) fails with a clear message a
   db.close();
   cleanup();
 });
+
+test('runBackup restores a stranded previous-* folder when its day is missing and cleans stale leftovers', async () => {
+  const { db, uploadsDir, backupRoot, cleanup } = setup();
+  mkdirSync(backupRoot, { recursive: true });
+  const stranded = join(backupRoot, 'previous-2026-10-18-deadbeef');
+  const staleUnfinished = join(backupRoot, 'unfinished-2026-10-17-cafebabe');
+  const stalePrevious = join(backupRoot, 'previous-2026-10-16-0123abcd');
+  mkdirSync(stranded);
+  writeFileSync(join(stranded, 'marker.txt'), 'good');
+  mkdirSync(staleUnfinished);
+  mkdirSync(stalePrevious);
+
+  await runBackup(db, { uploadsDir, backupRoot, now: new Date(2026, 9, 19, 9, 0) });
+
+  assert.equal(existsSync(join(backupRoot, '2026-10-18', 'marker.txt')), true);
+  assert.equal(existsSync(stranded), false);
+  assert.equal(existsSync(staleUnfinished), false);
+  assert.equal(existsSync(stalePrevious), false);
+  assert.equal(existsSync(join(backupRoot, '2026-10-19', 'research.db')), true);
+  const leftovers = readdirSync(backupRoot).filter((n) => n.startsWith('unfinished-') || n.startsWith('previous-'));
+  assert.deepEqual(leftovers, []);
+  db.close();
+  cleanup();
+});

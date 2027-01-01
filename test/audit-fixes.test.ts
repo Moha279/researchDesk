@@ -238,23 +238,29 @@ test('MCP auth rate limit returns 429 with Retry-After and sanitizeErrorPaths sc
   const uploadsDir = mkdtempSync(join(tmpdir(), 'bp-audit-rl-'));
   const db = openDatabase(':memory:');
   const repo = createRepo(db);
+  const codes = createMcpCodes(db);
+  const { token: validToken } = codes.create('Valid AI', false);
   const app = createApp({
     repo,
     uploadsDir,
+    mcpCodes: codes,
     authRateLimit: { maxFailures: 2, windowMs: 60_000 },
   });
   try {
-    const attempt = () =>
+    const callPing = (tok: string) =>
       app.request('/mcp', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: 'Bearer wrong' },
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${tok}` },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
       });
-    assert.equal((await attempt()).status, 401);
-    assert.equal((await attempt()).status, 401);
-    const limited = await attempt();
+    assert.equal((await callPing('wrong')).status, 401);
+    assert.equal((await callPing('wrong')).status, 401);
+    const limited = await callPing('wrong');
     assert.equal(limited.status, 429);
     assert.ok(Number(limited.headers.get('retry-after')) >= 1);
+    // Valid token must still succeed even while bad callers are throttled.
+    assert.equal((await callPing(validToken)).status, 200);
+    assert.equal((await callPing('wrong')).status, 429);
   } finally {
     db.close();
     rmSync(uploadsDir, { recursive: true, force: true });
@@ -262,8 +268,19 @@ test('MCP auth rate limit returns 429 with Retry-After and sanitizeErrorPaths sc
 
   const scrubbedWin = sanitizeErrorPaths('Failed reading C:\\Users\\alice\\Research Desk backups\\2026-12-14');
   assert.doesNotMatch(scrubbedWin, /alice|Research Desk backups/i);
+  const scrubbedWinSlash = sanitizeErrorPaths('Failed reading C:/Users/alice/data/research.db');
+  assert.doesNotMatch(scrubbedWinSlash, /alice|research\.db/i);
   const scrubbedUnc = sanitizeErrorPaths('Open \\\\fileserver\\private\\db failed');
   assert.doesNotMatch(scrubbedUnc, /fileserver|private/i);
   const scrubbedMnt = sanitizeErrorPaths('EACCES /mnt/c/Users/alice/data/research.db');
   assert.doesNotMatch(scrubbedMnt, /\/mnt\/c|alice/i);
+  assert.equal(sanitizeErrorPaths('Website must start with http:// or https://.'), 'Website must start with http:// or https://.');
+  assert.equal(
+    sanitizeErrorPaths('Missing URL (e.g. "https://shop.example/home/sleep")'),
+    'Missing URL (e.g. "https://shop.example/home/sleep")',
+  );
+
+  const mainTs = read('../src/server/main.ts');
+  assert.match(mainTs, /closeAllConnections/);
+  assert.match(mainTs, /if\s*\(closing\)\s*\{[\s\S]*?process\.exit\(1\)/);
 });
