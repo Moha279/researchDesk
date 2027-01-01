@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { HELP } from '../shared/help.ts';
 import { localizedHelp } from '../shared/help-ar.ts';
+import { useFocusTrap } from './focus-trap.ts';
 import { useI18n } from './i18n.tsx';
 
 /**
@@ -32,6 +33,8 @@ export function CopyButton({
   const [copied, setCopied] = useState(false);
   const [fallback, setFallback] = useState<string | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, fallback !== null);
   const timerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
 
@@ -80,7 +83,7 @@ export function CopyButton({
       </button>
       {fallback !== null && (
         <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && setFallback(null)}>
-          <div className="dialog copy-dialog" role="dialog" aria-modal="true" aria-label={bi('Copy this text', 'انسخ هذا النص')}>
+          <div ref={dialogRef} className="dialog copy-dialog" role="dialog" aria-modal="true" aria-label={bi('Copy this text', 'انسخ هذا النص')} tabIndex={-1}>
             <header className="dialog-head">
               <h2 id="copy-dialog-title">{bi('Copy this text', 'انسخ هذا النص')}</h2>
               <button type="button" className="btn ghost" onClick={() => setFallback(null)} aria-label={bi('Close', 'إغلاق')}>

@@ -4,6 +4,7 @@ import { auditNinePdpBlocks } from '../shared/product-gate.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from './api.ts';
 import { hrefFor, navigate } from './route.ts';
+import { safeHttpUrl } from './url.ts';
 import { CopyButton } from './CopyButton.tsx';
 import { MoreMenu } from './MoreMenu.tsx';
 import { useShowAll } from './ShowAll.tsx';
@@ -170,7 +171,11 @@ export function TeardownView({ id }: { id: number }) {
           </MoreMenu>
         </div>
         <p className="muted small">
-          <a href={t.url} target="_blank" rel="noreferrer noopener"><bdi dir="ltr">{t.url}</bdi></a>
+          {safeHttpUrl(t.url) ? (
+            <a href={safeHttpUrl(t.url)!} target="_blank" rel="noreferrer noopener"><bdi dir="ltr">{t.url}</bdi></a>
+          ) : (
+            <bdi dir="ltr">{t.url}</bdi>
+          )}
           {' · '}
           {t.shop ? <a href={hrefFor({ view: 'shop', domain: t.shop.domain })}><bdi dir="ltr">{t.domain}</bdi></a> : <bdi dir="ltr">{t.domain}</bdi>}
           {bi(' · read ', ' · قُرئت ')}

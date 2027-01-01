@@ -4,6 +4,7 @@ import { filterProducts, productTypes, vendors, type ProductFilter } from '../sh
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.ts';
 import { navigate } from './route.ts';
+import { safeHttpUrl, safeImageUrl } from './url.ts';
 import { BarChart, LineChart } from './charts.tsx';
 import { ChartCard } from './ChartCard.tsx';
 import { OffersPanel } from './OffersPanel.tsx';
@@ -226,14 +227,18 @@ export function ShopView({ domain, folders, onFoldersChanged }: Props) {
 
       <header className="shop-head">
         <div className="shop-avatar large">
-          {report.imageUrl ? <img src={report.imageUrl} alt="" /> : report.name.slice(0, 1).toUpperCase()}
+          {safeImageUrl(report.imageUrl) ? <img src={safeImageUrl(report.imageUrl)!} alt="" /> : report.name.slice(0, 1).toUpperCase()}
         </div>
         <div className="shop-head-main">
           <Heading level={1} help="shop-page"><bdi>{report.name}</bdi></Heading>
           <div className="shop-meta muted">
-            <a href={report.url} target="_blank" rel="noreferrer noopener">
-              <bdi dir="ltr">{report.domain}</bdi> ↗
-            </a>
+            {safeHttpUrl(report.url) ? (
+              <a href={safeHttpUrl(report.url)!} target="_blank" rel="noreferrer noopener">
+                <bdi dir="ltr">{report.domain}</bdi> ↗
+              </a>
+            ) : (
+              <bdi dir="ltr">{report.domain}</bdi>
+            )}
             <span>{report.isShopify ? 'Shopify' : bi('Not Shopify', 'ليس Shopify')}</span>
             {report.country && <span>{countryNameLocalized(report.country, lang)}</span>}
             {report.currency && (
@@ -574,11 +579,15 @@ function Socials({ report }: { report: ShopReport }) {
   return (
     <div className="socials">
       <span className="muted small">{bi('Their profiles:', 'حساباتهم:')}</span>
-      {entries.map(([key, url]) => (
-        <a key={key} href={url} target="_blank" rel="noreferrer noopener" className="chip link-chip">
-          {labels[key] ?? key} ↗
-        </a>
-      ))}
+      {entries.map(([key, url]) => {
+        const safeUrl = safeHttpUrl(url);
+        if (!safeUrl) return null;
+        return (
+          <a key={key} href={safeUrl} target="_blank" rel="noreferrer noopener" className="chip link-chip">
+            {labels[key] ?? key} ↗
+          </a>
+        );
+      })}
     </div>
   );
 }
@@ -616,20 +625,22 @@ function HowTheySell({ report, onOpen }: { report: ShopReport; onOpen: (s: ShopS
     },
     {
       label: bi('Shipping and returns', 'الشحن والإرجاع'),
-      text: report.policies
-        ? policyParts.join(' · ') || bi('Nothing found on their policy pages.', 'لم يُعثر على شيء في صفحات السياسات.')
-        : null,
+      text:
+        report.policies && report.policies.readAt !== ''
+          ? policyParts.join(' · ') || bi('Nothing found on their policy pages.', 'لم يُعثر على شيء في صفحات السياسات.')
+          : null,
       section: 'policies',
     },
     {
       label: bi('Landing pages', 'صفحات الهبوط'),
-      text: report.funnels
-        ? pages
-          ? lang === 'ar'
-            ? `تم العثور على ${formatPagesAr(pages)}، غالبًا ما تكون مخفية عن القائمة`
-            : `${pages} page${pages === 1 ? '' : 's'} found, often hidden from the menu`
-          : bi('None found.', 'لم يُعثر على شيء.')
-        : null,
+      text:
+        report.funnels && report.funnels.readAt !== ''
+          ? pages
+            ? lang === 'ar'
+              ? `تم العثور على ${formatPagesAr(pages)}، غالبًا ما تكون مخفية عن القائمة`
+              : `${pages} page${pages === 1 ? '' : 's'} found, often hidden from the menu`
+            : bi('None found.', 'لم يُعثر على شيء.')
+          : null,
       section: 'policies',
     },
   ];
@@ -755,12 +766,18 @@ function Changes({ report }: { report: ShopReport }) {
         </p>
       ) : (
         <ul className="changes">
-          {shown.map((c) => (
+          {shown.map((c) => {
+            const changeHref = safeHttpUrl(c.url);
+            return (
             <li key={`${c.kind}-${c.productId}`}>
               <span className={`change-kind ${c.kind}`}>{changeLabels[c.kind]}</span>
-              <a href={c.url} target="_blank" rel="noreferrer noopener">
-                {lang === 'ar' ? <bdi>{c.title}</bdi> : c.title}
-              </a>
+              {changeHref ? (
+                <a href={changeHref} target="_blank" rel="noreferrer noopener">
+                  {lang === 'ar' ? <bdi>{c.title}</bdi> : c.title}
+                </a>
+              ) : (
+                lang === 'ar' ? <bdi>{c.title}</bdi> : c.title
+              )}
               {c.kind === 'price' && (
                 <span className="muted">
                   <bdi dir="ltr">{money(c.oldPrice)} → <strong>{money(c.newPrice)}</strong></bdi>
@@ -769,7 +786,8 @@ function Changes({ report }: { report: ShopReport }) {
               {c.kind === 'new' && <span className="muted"><bdi dir="ltr">{money(c.newPrice)}</bdi></span>}
               {c.detail && <span className="muted">{localizeChangeDetail(c.detail, lang)}</span>}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
       {button}
@@ -986,17 +1004,33 @@ function Products({
         <div className="product-grid">
           {list.slice(0, shown).map((p) => {
             const isNew = p.createdAt !== null && now - Date.parse(p.createdAt) <= 30 * DAY_MS;
+            const productHref = safeHttpUrl(p.url);
+            const productImg = safeImageUrl(p.imageUrl);
             return (
               <article key={p.id} className="product">
-                <a href={p.url} target="_blank" rel="noreferrer noopener" className="product-media">
-                  {p.imageUrl ? <img src={p.imageUrl} alt="" loading="lazy" /> : <span>{bi('No image', 'لا توجد صورة')}</span>}
-                  {isNew && <span className="badge">{bi('New', 'جديد')}</span>}
-                  {!p.available && <span className="badge soldout">{bi('Sold out', 'نفد')}</span>}
-                </a>
-                <div className="product-body">
-                  <a href={p.url} target="_blank" rel="noreferrer noopener" className="product-title">
-                    {lang === 'ar' ? <bdi>{p.title}</bdi> : p.title}
+                {productHref ? (
+                  <a href={productHref} target="_blank" rel="noreferrer noopener" className="product-media">
+                    {productImg ? <img src={productImg} alt="" loading="lazy" /> : <span>{bi('No image', 'لا توجد صورة')}</span>}
+                    {isNew && <span className="badge">{bi('New', 'جديد')}</span>}
+                    {!p.available && <span className="badge soldout">{bi('Sold out', 'نفد')}</span>}
                   </a>
+                ) : (
+                  <div className="product-media">
+                    {productImg ? <img src={productImg} alt="" loading="lazy" /> : <span>{bi('No image', 'لا توجد صورة')}</span>}
+                    {isNew && <span className="badge">{bi('New', 'جديد')}</span>}
+                    {!p.available && <span className="badge soldout">{bi('Sold out', 'نفد')}</span>}
+                  </div>
+                )}
+                <div className="product-body">
+                  {productHref ? (
+                    <a href={productHref} target="_blank" rel="noreferrer noopener" className="product-title">
+                      {lang === 'ar' ? <bdi>{p.title}</bdi> : p.title}
+                    </a>
+                  ) : (
+                    <span className="product-title">
+                      {lang === 'ar' ? <bdi>{p.title}</bdi> : p.title}
+                    </span>
+                  )}
                   {report.bestSellers?.positions[p.id] && (
                     <span
                       className="best-badge"

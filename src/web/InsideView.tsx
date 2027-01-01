@@ -2,6 +2,7 @@ import { Heading, Help } from './Help.tsx';
 import { useEffect, useState } from 'react';
 import { api } from './api.ts';
 import { hrefFor, navigate } from './route.ts';
+import { safeHttpUrl } from './url.ts';
 import { CopyButton } from './CopyButton.tsx';
 import { NicheSelect } from './NicheSelect.tsx';
 import { useRemembered } from './remembered.ts';
@@ -199,6 +200,7 @@ function HeroHead({ hero: h, onRead }: { hero: InsideHero; onRead: () => void })
     }
   };
   const c = h.costPerServing;
+  const heroHref = safeHttpUrl(h.url);
   return (
     <th className={h.mine ? 'mine-row' : ''}>
       <a href={hrefFor({ view: 'shop', domain: h.domain })}>
@@ -206,9 +208,13 @@ function HeroHead({ hero: h, onRead }: { hero: InsideHero; onRead: () => void })
         <bdi>{h.shopName}</bdi>
       </a>
       <div className="small">
-        <a href={h.url} target="_blank" rel="noreferrer noopener">
+        {heroHref ? (
+          <a href={heroHref} target="_blank" rel="noreferrer noopener">
+            <bdi>{h.title}</bdi>
+          </a>
+        ) : (
           <bdi>{h.title}</bdi>
-        </a>
+        )}
       </div>
       {h.read ? (
         <div className="small">
@@ -220,13 +226,17 @@ function HeroHead({ hero: h, onRead }: { hero: InsideHero; onRead: () => void })
               <span className="muted"> ({c.kind === 'sub' ? bi('subscription price', 'سعر الاشتراك') : bi('one-time price', 'سعر الشراء الفردي')})</span>
             </div>
           )}
-          {h.read.images.map((src, n) => (
-            <div key={src}>
-              <a href={src} target="_blank" rel="noreferrer noopener">
-                {bi(`Label image ${n + 1}`, `صورة الملصق ${n + 1}`)}
-              </a>
-            </div>
-          ))}
+          {h.read.images.map((src, n) => {
+            const imgHref = safeHttpUrl(src);
+            if (!imgHref) return null;
+            return (
+              <div key={src}>
+                <a href={imgHref} target="_blank" rel="noreferrer noopener">
+                  {bi(`Label image ${n + 1}`, `صورة الملصق ${n + 1}`)}
+                </a>
+              </div>
+            );
+          })}
           {h.flags.map((f) => (
             <div key={f} className="inside-flag">{lang === 'ar' ? translateInsideFlagAr(f) : f}</div>
           ))}

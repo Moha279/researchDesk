@@ -2,6 +2,7 @@ import { Heading, Help } from './Help.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.ts';
 import { navigate } from './route.ts';
+import { safeHttpUrl } from './url.ts';
 import { timeAgo } from './format.ts';
 import { CopyButton } from './CopyButton.tsx';
 import { watchPrompt } from '../shared/claude-export.ts';
@@ -44,8 +45,11 @@ export function WatchView() {
   const shown = useMemo(() => (report ? filterWatch(report, filter) : null), [report, filter]);
   const visibleShops = useShowAll(shown?.shops ?? [], 10);
 
-  useEffect(() => () => {
-    mountedRef.current = false;
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -89,7 +93,7 @@ export function WatchView() {
       <header className="toolbar">
         <div className="toolbar-row">
           <Heading level={1} help="watch-page" className="title">{bi('Watch', 'المراقبة')}</Heading>
-          <button className="btn" onClick={checkAll} disabled={checking}>
+          <button type="button" className="btn" onClick={checkAll} disabled={checking}>
             {checking ? bi('Checking all shops…', 'جارٍ فحص كل المتاجر…') : bi('Check all now', 'فحص الكل الآن')}
           </button>
           <CopyButton label={bi('Copy report', 'نسخ التقرير')} doneLabel={bi('Copied ✓', 'تم النسخ ✓')} disabled={!shown} text={() => (shown ? watchReportText(shown) : '')} />
@@ -105,7 +109,7 @@ export function WatchView() {
         <div className="toolbar-row filters">
           <div className="segmented" role="tablist" aria-label={bi('Period', 'الفترة')}>
             {([7, 30] as const).map((d) => (
-              <button key={d} role="tab" aria-selected={days === d} className={days === d ? 'active' : ''} onClick={() => setDays(d)}>
+              <button type="button" key={d} role="tab" aria-selected={days === d} className={days === d ? 'active' : ''} onClick={() => setDays(d)}>
                 {lang === 'ar' ? `آخر ${formatCountDaysAr(d)}` : `Last ${d} days`}
               </button>
             ))}
@@ -126,6 +130,7 @@ export function WatchView() {
             const on = filter.types.includes(t);
             return (
               <button
+                type="button"
                 key={t}
                 className={`chip-toggle ${on ? 'on' : ''}`}
                 aria-pressed={on}
@@ -140,7 +145,7 @@ export function WatchView() {
             {bi('Only shops with changes', 'المتاجر التي تغيّرت فقط')}
           </label>
           {(filter.types.length > 0 || !filter.onlyChanged) && (
-            <button className="btn ghost small" onClick={() => setFilter({ ...filter, types: [], onlyChanged: true })}>
+            <button type="button" className="btn ghost small" onClick={() => setFilter({ ...filter, types: [], onlyChanged: true })}>
               {bi('Clear filters', 'مسح التصفية')}
             </button>
           )}
@@ -251,7 +256,7 @@ function WatchCard({ shop }: { shop: WatchShop }) {
     <section className={`panel watch-card ${shop.changes.length > 0 ? 'panel-accent-emerald' : ''}`}>
       <div className="panel-head">
         <div className="watch-title">
-          <button className="link-button" onClick={() => navigate({ view: 'shop', domain: shop.domain })}>
+          <button type="button" className="link-button" onClick={() => navigate({ view: 'shop', domain: shop.domain })}>
             <h2>{shop.name}</h2>
           </button>
           <span className="muted small">
@@ -276,15 +281,23 @@ function WatchCard({ shop }: { shop: WatchShop }) {
         <p className="muted">{bi('Nothing changed.', 'لا يوجد تغيير.')}</p>
       ) : (
         <ul className="changes">
-          {shop.changes.map((c) => (
+          {shop.changes.map((c) => {
+            const label = lang === 'ar' ? watchChangeTextAr(c, shop.currency) : changeLine(c, shop.currency).replace(/^[^:]+: /, '');
+            const href = safeHttpUrl(c.url);
+            return (
             <li key={`${c.kind}-${c.productId}-${c.detectedAt}`}>
               <span className={`change-kind ${c.kind}`}>{lang === 'ar' ? WATCH_KIND_AR[c.kind] : KIND_LABELS[c.kind]}</span>
-              <a href={c.url} target="_blank" rel="noreferrer noopener">
-                {lang === 'ar' ? watchChangeTextAr(c, shop.currency) : changeLine(c, shop.currency).replace(/^[^:]+: /, '')}
-              </a>
+              {href ? (
+                <a href={href} target="_blank" rel="noreferrer noopener">
+                  {label}
+                </a>
+              ) : (
+                <span>{label}</span>
+              )}
               <span className="muted small">{lang === 'ar' ? formatRelativeTime(c.detectedAt, 'ar') : timeAgo(c.detectedAt)}</span>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </section>

@@ -2,6 +2,7 @@ import { Heading } from './Help.tsx';
 import { nicheHealthChecks } from '../shared/niche-registry.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.ts';
+import { safeHttpUrl } from './url.ts';
 import { formatPrice, timeAgo } from './format.ts';
 import { useI18n } from './i18n.tsx';
 import { formatRelativeTime } from '../shared/i18n.ts';
@@ -183,12 +184,17 @@ function OfferRow({ offer, money, health, lang }: { offer: ProductOffer; money: 
     offer.freeShipping && { label: lang === 'ar' ? 'شحن مجاني' : 'Free shipping', quote: offer.freeShipping },
     offer.trial && { label: lang === 'ar' ? 'تجربة' : 'Trial', quote: offer.trial },
   ].filter(Boolean) as { label: string; quote: string }[];
+  const offerHref = safeHttpUrl(offer.url);
   return (
     <tr>
       <td>
-        <a href={offer.url} target="_blank" rel="noreferrer noopener">
-          {lang === 'ar' ? <bdi>{offer.title}</bdi> : offer.title}
-        </a>
+        {offerHref ? (
+          <a href={offerHref} target="_blank" rel="noreferrer noopener">
+            {lang === 'ar' ? <bdi>{offer.title}</bdi> : offer.title}
+          </a>
+        ) : (
+          lang === 'ar' ? <bdi>{offer.title}</bdi> : offer.title
+        )}
         <ClaimFlags health={health} text={[offer.title, offer.guarantee?.quote, offer.freeGift, offer.trial].filter(Boolean).join(' ')} />
       </td>
       <td>

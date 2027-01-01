@@ -1,4 +1,5 @@
 import { Heading } from './Help.tsx';
+import { safeHttpUrl } from './url.ts';
 import { useI18n } from './i18n.tsx';
 import { flagsOf, type InsideRead } from '../shared/inside.ts';
 import { localizeInsideFlag, localizeInsideStatus, localizeOldInsideNote } from '../shared/shop-ar.ts';
@@ -79,12 +80,16 @@ export function InsidePanel({ inside }: { inside: InsideRead | undefined }) {
           )}
           {inside.images.length > 0 && (
             <p>
-              {inside.images.map((src, n) => (
-                <a key={src} href={src} target="_blank" rel="noreferrer noopener">
-                  {n ? ' · ' : ''}
-                  {lang === 'ar' ? `صورة الملصق ${n + 1}` : `Label image ${n + 1}`}
-                </a>
-              ))}
+              {inside.images.map((src, n) => {
+                const href = safeHttpUrl(src);
+                if (!href) return null;
+                return (
+                  <a key={src} href={href} target="_blank" rel="noreferrer noopener">
+                    {n ? ' · ' : ''}
+                    {lang === 'ar' ? `صورة الملصق ${n + 1}` : `Label image ${n + 1}`}
+                  </a>
+                );
+              })}
             </p>
           )}
           <p className="muted small">

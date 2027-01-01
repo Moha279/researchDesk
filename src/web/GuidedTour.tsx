@@ -18,7 +18,7 @@ interface GuidedTourProps {
 
 /** Interactive 5-stop spotlight walkthrough highlighting core Research Desk beginner navigation. */
 export function GuidedTour({ open, onClose }: GuidedTourProps) {
-  const { t } = useI18n();
+  const { lang, t, bi } = useI18n();
   const [stepIdx, setStepIdx] = useState(0);
   const [isNarrow, setIsNarrow] = useState(
     () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 900px)').matches,
@@ -162,14 +162,16 @@ export function GuidedTour({ open, onClose }: GuidedTourProps) {
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === 'ArrowRight') {
+      const forwardKey = lang === 'ar' ? 'ArrowLeft' : 'ArrowRight';
+      const backKey = lang === 'ar' ? 'ArrowRight' : 'ArrowLeft';
+      if (e.key === forwardKey) {
         e.preventDefault();
         e.stopImmediatePropagation();
         if (isLast) finishStop();
         else setStepIdx((i) => clampTourIndex(i + 1, TOUR_STOPS.length));
         return;
       }
-      if (e.key === 'ArrowLeft' && safeIdx > 0) {
+      if (e.key === backKey && safeIdx > 0) {
         e.preventDefault();
         e.stopImmediatePropagation();
         setStepIdx((i) => clampTourIndex(i - 1, TOUR_STOPS.length));
@@ -177,7 +179,7 @@ export function GuidedTour({ open, onClose }: GuidedTourProps) {
     };
     window.addEventListener('keydown', onWinKey, true);
     return () => window.removeEventListener('keydown', onWinKey, true);
-  }, [open, isLast, safeIdx, finishStop, onClose]);
+  }, [open, isLast, safeIdx, lang, finishStop, onClose]);
 
   if (!open) return null;
 
@@ -220,13 +222,13 @@ export function GuidedTour({ open, onClose }: GuidedTourProps) {
         <p className="tour-body">{t(`tour.${stop.step}.body` as TranslationKey)}</p>
         <p className="tour-tip">{t(`tour.${stop.step}.tip` as TranslationKey)}</p>
 
-        <div className="tour-dots" role="group" aria-label="Tour stops">
+        <div className="tour-dots" role="group" aria-label={bi('Tour stops', 'خطوات الجولة')}>
           {TOUR_STOPS.map((s, idx) => (
             <button
               key={s.id}
               type="button"
               className={`tour-dot ${idx === safeIdx ? 'active' : ''}`}
-              aria-label={`Go to tour step ${s.step}`}
+              aria-label={bi(`Go to tour step ${s.step}`, `الانتقال إلى خطوة الجولة ${s.step}`)}
               aria-current={idx === safeIdx ? 'step' : undefined}
               onClick={() => setStepIdx(idx)}
             />

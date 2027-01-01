@@ -1,5 +1,5 @@
 import { Heading } from './Help.tsx';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.ts';
 import { ItemCard } from './ItemCard.tsx';
 import { ItemEditor, type EditorDefaults } from './ItemEditor.tsx';
@@ -97,6 +97,16 @@ export function SavedView({ folderId, folders, onFoldersChanged }: Props) {
   const [editor, setEditor] = useState<EditorState>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const reqSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      reqSeqRef.current++;
+    };
+  }, []);
 
   // Wait for a pause in typing before searching.
   useEffect(() => {
@@ -109,6 +119,7 @@ export function SavedView({ folderId, folders, onFoldersChanged }: Props) {
   }, []);
 
   const refreshItems = useCallback(async () => {
+    const seq = ++reqSeqRef.current;
     const [list, allAds] = await Promise.all([
       api.items({
         folderId: folderId ?? undefined,
@@ -125,6 +136,7 @@ export function SavedView({ folderId, folders, onFoldersChanged }: Props) {
         niche: niche ?? undefined,
       }),
     ]);
+    if (!mountedRef.current || seq !== reqSeqRef.current) return;
     setItems(list);
     setMatrixAds(allAds);
   }, [folderId, type, niche, tag, query, sort, risky]);

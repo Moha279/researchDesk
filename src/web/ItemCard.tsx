@@ -1,4 +1,5 @@
 import { formatPrice } from './format.ts';
+import { safeImageUrl } from './url.ts';
 import { ClaimFlags } from './ClaimFlags.tsx';
 import { useI18n } from './i18n.tsx';
 import { itemClaimText } from '../shared/claims.ts';
@@ -58,9 +59,9 @@ export function ItemCard({ item, productKeyword = '', onOpen }: { item: Item; pr
 
   return (
     <button type="button" className="card" onClick={onOpen}>
-      {item.imageUrl ? (
+      {safeImageUrl(item.imageUrl) ? (
         <div className="card-media">
-          <img src={item.imageUrl} alt="" loading="lazy" />
+          <img src={safeImageUrl(item.imageUrl)!} alt="" loading="lazy" />
           <span className={`badge type-${item.type}`}>{typeLabel}</span>
         </div>
       ) : (

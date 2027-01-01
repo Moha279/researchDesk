@@ -2,6 +2,7 @@ import { Heading } from './Help.tsx';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from './api.ts';
 import { navigate } from './route.ts';
+import { safeImageUrl } from './url.ts';
 import { AdLibraryButtons } from './AdLibraryButtons.tsx';
 import { CompareButton } from './CompareButton.tsx';
 import { useShowAll } from './ShowAll.tsx';
@@ -196,19 +197,20 @@ export function SearchView({
 }
 
 function ShopAvatar({ name, imageUrl }: { name: string; imageUrl: string | null }) {
-  const [useLetter, setUseLetter] = useState(!imageUrl);
+  const safeUrl = safeImageUrl(imageUrl);
+  const [useLetter, setUseLetter] = useState(!safeUrl);
   useEffect(() => {
-    setUseLetter(!imageUrl);
-  }, [imageUrl]);
+    setUseLetter(!safeUrl);
+  }, [safeUrl]);
 
   const letter = (name.trim().slice(0, 1) || '?').toUpperCase();
-  if (!imageUrl || useLetter) {
+  if (!safeUrl || useLetter) {
     return <span className="shop-avatar">{letter}</span>;
   }
   return (
     <span className="shop-avatar has-img">
       <img
-        src={imageUrl}
+        src={safeUrl}
         alt=""
         loading="lazy"
         onError={() => setUseLetter(true)}

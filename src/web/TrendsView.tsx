@@ -4,6 +4,7 @@ import { api } from './api.ts';
 import { useRemembered } from './remembered.ts';
 import { restoreTrendsState, type TrendsState } from '../shared/remembered-shapes.ts';
 import { navigate } from './route.ts';
+import { safeHttpUrl, safeImageUrl } from './url.ts';
 import { DemandPanel } from './DemandPanel.tsx';
 import { formatPrice } from './format.ts';
 import type { Niche } from '../shared/types.ts';
@@ -151,18 +152,26 @@ export function TrendsView() {
                 </div>
                 {open === t.term && (
                   <ul className="trend-examples">
-                    {t.examples.map((e) => (
+                    {t.examples.map((e) => {
+                      const exHref = safeHttpUrl(e.url);
+                      const exImg = safeImageUrl(e.imageUrl);
+                      return (
                       <li key={e.url}>
-                        {e.imageUrl ? <img src={e.imageUrl} alt="" loading="lazy" /> : <span className="no-img" />}
-                        <a href={e.url} target="_blank" rel="noreferrer noopener">
+                        {exImg ? <img src={exImg} alt="" loading="lazy" /> : <span className="no-img" />}
+                        {exHref ? (
+                          <a href={exHref} target="_blank" rel="noreferrer noopener">
+                            <bdi>{e.title}</bdi>
+                          </a>
+                        ) : (
                           <bdi>{e.title}</bdi>
-                        </a>
+                        )}
                         <button className="link-button muted small" onClick={() => navigate({ view: 'shop', domain: e.domain })}>
                           <bdi dir="ltr">{e.domain}</bdi>
                         </button>
                         <span>{e.price !== null ? <bdi dir="ltr">{formatPrice(e.price, e.currency)}</bdi> : ''}</span>
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                 )}
               </li>

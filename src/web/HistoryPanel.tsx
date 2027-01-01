@@ -1,6 +1,7 @@
 import { Heading } from './Help.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { api } from './api.ts';
+import { safeHttpUrl } from './url.ts';
 import { useShowAll } from './ShowAll.tsx';
 import { useI18n } from './i18n.tsx';
 import { localizeHistoryMessage } from '../shared/shop-ar.ts';
@@ -110,9 +111,13 @@ export function HistoryPanel({ domain }: { domain: string }) {
                         ))}
                   </td>
                   <td>
-                    <a href={s.archiveUrl} target="_blank" rel="noreferrer noopener" className="nowrap">
-                      {bi('View ↗', 'عرض ↗')}
-                    </a>
+                    {safeHttpUrl(s.archiveUrl) ? (
+                      <a href={safeHttpUrl(s.archiveUrl)!} target="_blank" rel="noreferrer noopener" className="nowrap">
+                        {bi('View ↗', 'عرض ↗')}
+                      </a>
+                    ) : (
+                      '—'
+                    )}
                   </td>
                 </tr>
               ))}

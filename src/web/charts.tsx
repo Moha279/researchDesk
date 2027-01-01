@@ -248,77 +248,70 @@ export function DotChart({ rows, format, ariaLabel }: { rows: DotRow[]; format: 
   // A narrow window gets a shorter name column, so the dots keep room.
   const LABEL_W = width < 480 ? 96 : 152;
   const maxName = width < 480 ? 13 : 22;
-  const TOP_PAD = 26;
+  const TOP_PAD = 12;
   const ROW_H = 32;
   const height = TOP_PAD + rows.length * ROW_H + 26;
   const xOf = (v: number) => LABEL_W + ((v - lo) / (hi - lo || 1)) * (width - LABEL_W - PAD.right - 8);
 
   return (
-    <svg ref={ref} className="chart dot-chart" style={{ direction: 'ltr' }} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel}>
-      {/* Compact top-right legend */}
-      {lang === 'ar' ? (
-        <g className="dot-legend" transform={`translate(${width - PAD.right}, 14)`}>
-          <circle cx={-292} cy={-3} r={4.5} className="dot-best" />
-          <text x={-283} y={0} className="tick">الأكثر مبيعًا</text>
-          <circle cx={-186} cy={-3} r={4.5} className="dot-plain" />
-          <text x={-177} y={0} className="tick">منتج</text>
-          <line x1={-128} x2={-108} y1={-3} y2={-3} className="dot-range-bar" />
-          <line x1={-118} x2={-118} y1={-7} y2={1} className="dot-median-tick" />
-          <text x={-102} y={0} className="tick">النطاق والوسيط</text>
-        </g>
-      ) : (
-        <g className="dot-legend" transform={`translate(${width - PAD.right}, 14)`}>
-          <circle cx={-268} cy={-3} r={4.5} className="dot-best" />
-          <text x={-259} y={0} className="tick">Best seller</text>
-          <circle cx={-186} cy={-3} r={4.5} className="dot-plain" />
-          <text x={-177} y={0} className="tick">Product</text>
-          <line x1={-118} x2={-98} y1={-3} y2={-3} className="dot-range-bar" />
-          <line x1={-108} x2={-108} y1={-7} y2={1} className="dot-median-tick" />
-          <text x={-92} y={0} className="tick">Spread & median</text>
-        </g>
-      )}
-
-      {ticks.map((t) => (
-        <g key={t}>
-          <line x1={xOf(t)} x2={xOf(t)} y1={TOP_PAD - 2} y2={height - 22} className="grid" />
-          <text x={xOf(t)} y={height - 7} textAnchor="middle" className="tick">
-            {format(t)}
-          </text>
-        </g>
-      ))}
-      <line x1={LABEL_W} x2={width - PAD.right} y1={height - 22} y2={height - 22} className="axis" />
-
-      {rows.map((r, i) => {
-        const yTop = TOP_PAD + i * ROW_H;
-        const cy = yTop + ROW_H / 2;
-        const spread = rowPriceSpread(r.points.map((p) => p.value));
-        return (
-          <g key={r.label + i}>
-            {i % 2 === 0 && (
-              <rect x={0} y={yTop} width={width} height={ROW_H} rx={4} className="dot-row-band" />
-            )}
-            <text x={LABEL_W - 10} y={cy + 4} textAnchor="end" className="label">
-              {r.label.length > maxName ? `${r.label.slice(0, maxName - 1)}…` : r.label}
+    <div className="dot-chart-wrap">
+      <div className="dot-chart-legend muted small" aria-hidden="true">
+        <span className="dot-chart-legend-item">
+          <span className="dot-legend-circle dot-legend-best" />
+          {lang === 'ar' ? 'الأكثر مبيعًا' : 'Best seller'}
+        </span>
+        <span className="dot-chart-legend-item">
+          <span className="dot-legend-circle dot-legend-plain" />
+          {lang === 'ar' ? 'منتج' : 'Product'}
+        </span>
+        <span className="dot-chart-legend-item">
+          <span className="dot-legend-range" />
+          {lang === 'ar' ? 'النطاق والوسيط' : 'Spread & median'}
+        </span>
+      </div>
+      <svg ref={ref} className="chart dot-chart" style={{ direction: 'ltr' }} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={xOf(t)} x2={xOf(t)} y1={TOP_PAD - 2} y2={height - 22} className="grid" />
+            <text x={xOf(t)} y={height - 7} textAnchor="middle" className="tick">
+              {format(t)}
             </text>
-            <line x1={LABEL_W} x2={width - PAD.right} y1={cy} y2={cy} className="grid" />
-            {spread && spread.hasSpread && (
-              <>
-                <line x1={xOf(spread.min)} x2={xOf(spread.max)} y1={cy} y2={cy} className="dot-range-bar" />
-                <line x1={xOf(spread.median)} x2={xOf(spread.median)} y1={cy - 5} y2={cy + 5} className="dot-median-tick" />
-              </>
-            )}
-            {/* Best sellers last, so they stay visible when dots overlap. */}
-            {[...r.points].sort((a, b) => Number(a.filled) - Number(b.filled)).map((p, j) => (
-              <g key={j}>
-                {p.filled && <circle cx={xOf(p.value)} cy={cy} r={7.5} className="dot-best-halo" />}
-                <circle cx={xOf(p.value)} cy={cy} r={5} className={p.filled ? 'dot-best' : 'dot-plain'}>
-                  <title>{p.title}</title>
-                </circle>
-              </g>
-            ))}
           </g>
-        );
-      })}
-    </svg>
+        ))}
+        <line x1={LABEL_W} x2={width - PAD.right} y1={height - 22} y2={height - 22} className="axis" />
+
+        {rows.map((r, i) => {
+          const yTop = TOP_PAD + i * ROW_H;
+          const cy = yTop + ROW_H / 2;
+          const spread = rowPriceSpread(r.points.map((p) => p.value));
+          return (
+            <g key={r.label + i}>
+              {i % 2 === 0 && (
+                <rect x={0} y={yTop} width={width} height={ROW_H} rx={4} className="dot-row-band" />
+              )}
+              <text x={LABEL_W - 10} y={cy + 4} textAnchor="end" className="label">
+                {r.label.length > maxName ? `${r.label.slice(0, maxName - 1)}…` : r.label}
+              </text>
+              <line x1={LABEL_W} x2={width - PAD.right} y1={cy} y2={cy} className="grid" />
+              {spread && spread.hasSpread && (
+                <>
+                  <line x1={xOf(spread.min)} x2={xOf(spread.max)} y1={cy} y2={cy} className="dot-range-bar" />
+                  <line x1={xOf(spread.median)} x2={xOf(spread.median)} y1={cy - 5} y2={cy + 5} className="dot-median-tick" />
+                </>
+              )}
+              {/* Best sellers last, so they stay visible when dots overlap. */}
+              {[...r.points].sort((a, b) => Number(a.filled) - Number(b.filled)).map((p, j) => (
+                <g key={j}>
+                  {p.filled && <circle cx={xOf(p.value)} cy={cy} r={7.5} className="dot-best-halo" />}
+                  <circle cx={xOf(p.value)} cy={cy} r={5} className={p.filled ? 'dot-best' : 'dot-plain'}>
+                    <title>{p.title}</title>
+                  </circle>
+                </g>
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }

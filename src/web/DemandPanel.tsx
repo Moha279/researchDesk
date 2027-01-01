@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Heading } from './Help.tsx';
 import { api } from './api.ts';
+import { safeHttpUrl } from './url.ts';
 import { LineChart } from './charts.tsx';
 import { CopyButton } from './CopyButton.tsx';
 import { shortMonth, timeAgo } from './format.ts';
@@ -33,10 +34,10 @@ function WikiCard({ label, series }: { label: string; series: WikiSeries }) {
       <div className="panel-head">
         <h3>
           {label}
-          {series.article && series.articleUrl && (
+          {series.article && safeHttpUrl(series.articleUrl) && (
             <>
               {' — '}
-              <a href={series.articleUrl} target="_blank" rel="noreferrer noopener">
+              <a href={safeHttpUrl(series.articleUrl)!} target="_blank" rel="noreferrer noopener">
                 {series.article} ↗
               </a>
             </>
@@ -286,12 +287,16 @@ export function DemandPanel({ selected }: { selected?: { term: string; seq: numb
             {(includeGulf ? trendLinksFor(result.term, { includeGulf: true }) : result.links).map((l) => (
               <span key={l.market} className="demand-market-group">
                 <strong>{l.market}</strong>
-                <a className="chip link-chip" href={l.googleTrends} target="_blank" rel="noreferrer noopener">
-                  Google Trends ↗
-                </a>
-                <a className="chip link-chip" href={l.pinterestTrends} target="_blank" rel="noreferrer noopener">
-                  {bi('Pinterest ↗', 'Pinterest Trends ↗')}
-                </a>
+                {safeHttpUrl(l.googleTrends) && (
+                  <a className="chip link-chip" href={safeHttpUrl(l.googleTrends)!} target="_blank" rel="noreferrer noopener">
+                    Google Trends ↗
+                  </a>
+                )}
+                {safeHttpUrl(l.pinterestTrends) && (
+                  <a className="chip link-chip" href={safeHttpUrl(l.pinterestTrends)!} target="_blank" rel="noreferrer noopener">
+                    {bi('Pinterest ↗', 'Pinterest Trends ↗')}
+                  </a>
+                )}
               </span>
             ))}
             <button

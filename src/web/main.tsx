@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { I18nProvider } from './i18n.tsx';
 import { NichesProvider } from './niches-context.tsx';
 import { ThemeProvider } from './theme.ts';
@@ -11,7 +12,9 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       <I18nProvider>
         <NichesProvider>
-          <App />
+          <ErrorBoundary>
+            <App />
+          </ErrorBoundary>
         </NichesProvider>
       </I18nProvider>
     </ThemeProvider>

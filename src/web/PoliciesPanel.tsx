@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Heading } from './Help.tsx';
 import { api } from './api.ts';
 import { timeAgo } from './format.ts';
+import { safeHttpUrl } from './url.ts';
 import { useI18n } from './i18n.tsx';
 import { formatRelativeTime } from '../shared/i18n.ts';
 import {
@@ -38,12 +39,18 @@ const COMPARE_LABEL: Record<PolicyComparisonLine['fact'], string> = {
 
 /** The sentence a value came from, with a link to its page. */
 function Source({ sentence, url, lang }: PolicySource & { lang: 'en' | 'ar' }) {
+  const safeUrl = safeHttpUrl(url);
   return (
     <div className="policy-source muted small">
-      <bdi dir="ltr">“{sentence}”</bdi>{' '}
-      <a href={url} target="_blank" rel="noreferrer noopener">
-        {lang === 'ar' ? 'الصفحة ↗' : 'page ↗'}
-      </a>
+      <bdi dir="ltr">“{sentence}”</bdi>
+      {safeUrl && (
+        <>
+          {' '}
+          <a href={safeUrl} target="_blank" rel="noreferrer noopener">
+            {lang === 'ar' ? 'الصفحة ↗' : 'page ↗'}
+          </a>
+        </>
+      )}
     </div>
   );
 }
@@ -139,6 +146,7 @@ export function PoliciesPanel({ report, onUpdated }: { report: ShopReport; onUpd
   const domainRef = useRef(report.domain);
   domainRef.current = report.domain;
   const p = report.policies;
+  const hasRead = !!p && p.readAt !== '';
 
   useEffect(() => {
     mountedRef.current = true;
@@ -148,7 +156,10 @@ export function PoliciesPanel({ report, onUpdated }: { report: ShopReport; onUpd
   }, []);
 
   useEffect(() => {
-    if (!p) return;
+    if (!hasRead) {
+      setPeers([]);
+      return;
+    }
     let cancelled = false;
     api
       .policyPeers(report.domain)
@@ -161,7 +172,7 @@ export function PoliciesPanel({ report, onUpdated }: { report: ShopReport; onUpd
     return () => {
       cancelled = true;
     };
-  }, [report.domain, p?.readAt]);
+  }, [report.domain, hasRead, p?.readAt]);
 
   const read = async () => {
     const targetDomain = report.domain;
@@ -208,7 +219,7 @@ export function PoliciesPanel({ report, onUpdated }: { report: ShopReport; onUpd
       <div className="panel-head">
         <Heading level={2} help="policies">{bi('Shipping, returns and guarantee', 'الشحن والإرجاع والضمان')}</Heading>
         <div className="toolbar-row">
-          {p && f && (
+          {hasRead && f && (
             <button
               type="button"
               aria-pressed={showQuotes}
@@ -223,7 +234,7 @@ export function PoliciesPanel({ report, onUpdated }: { report: ShopReport; onUpd
           <button type="button" className="btn" onClick={read} disabled={reading}>
             {reading
               ? bi('Reading up to 5 pages…', 'جارٍ قراءة حتى 5 صفحات…')
-              : p
+              : hasRead
                 ? bi('Read again', 'إعادة القراءة')
                 : bi('Read policies', 'قراءة السياسات')}
           </button>
@@ -243,8 +254,14 @@ export function PoliciesPanel({ report, onUpdated }: { report: ShopReport; onUpd
           )}
         </p>
       )}
+      {p && !hasRead && (
+        <>
+          {p.lastError && <p className="backup-error">{p.lastError}</p>}
+          <p className="muted small">{bi('Not read yet.', 'لم تُقرأ بعد.')}</p>
+        </>
+      )}
 
-      {p && f && (
+      {hasRead && p && f && (
         <>
           {p.lastError && <p className="backup-error">{p.lastError}</p>}
           <div className="policy-grid">

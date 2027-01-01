@@ -64,7 +64,30 @@ type Tab = 'marked' | VoiceKind | 'none';
 function loadDraft(): Draft {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
-    return raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<Draft>) } : EMPTY;
+    if (!raw) return EMPTY;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return EMPTY;
+    const obj = parsed as Record<string, unknown>;
+    const str = (v: unknown) => (typeof v === 'string' ? v : '');
+    const source =
+      typeof obj.source === 'string' && (QUOTE_SOURCES as readonly string[]).includes(obj.source)
+        ? (obj.source as QuoteSource)
+        : '';
+    const niche =
+      obj.niche === null || obj.niche === undefined
+        ? null
+        : typeof obj.niche === 'number' && Number.isInteger(obj.niche) && obj.niche > 0
+          ? obj.niche
+          : obj.niche === 'health' || obj.niche === 'pets'
+            ? (obj.niche as unknown as Niche)
+            : null;
+    return {
+      text: str(obj.text).slice(0, MAX_PASTE),
+      source,
+      link: str(obj.link),
+      topic: str(obj.topic),
+      niche,
+    };
   } catch {
     return EMPTY;
   }
