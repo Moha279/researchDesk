@@ -1,5 +1,6 @@
 // Daily copies of the database and screenshots, outside the project folder (spec §2).
 import type { DatabaseSync } from 'node:sqlite';
+import { randomUUID } from 'node:crypto';
 import { cp, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,8 +31,10 @@ export async function runBackup(
   const keep = opts.keep ?? 14;
   const day = localDate(opts.now);
   const folder = join(opts.backupRoot, day);
-  // Built under a temporary name and renamed at the end, so a failed backup never replaces a good one.
-  const partial = join(opts.backupRoot, `${PARTIAL_PREFIX}${day}`);
+  const suffix = randomUUID().slice(0, 8);
+  // Built under a temporary name and swapped atomically, so a failed backup never replaces a good one.
+  const partial = join(opts.backupRoot, `${PARTIAL_PREFIX}${day}-${suffix}`);
+  const previous = join(opts.backupRoot, `previous-${day}-${suffix}`);
   await mkdir(opts.backupRoot, { recursive: true });
   await rm(partial, { recursive: true, force: true });
   await mkdir(partial);
@@ -44,8 +47,20 @@ export async function runBackup(
     await rm(partial, { recursive: true, force: true }).catch(() => {});
     throw error;
   }
-  await rm(folder, { recursive: true, force: true });
-  await rename(partial, folder);
+  const hadPrevious = existsSync(folder);
+  if (hadPrevious) {
+    await rename(folder, previous);
+  }
+  try {
+    await rename(partial, folder);
+  } catch (error) {
+    if (hadPrevious) await rename(previous, folder).catch(() => {});
+    await rm(partial, { recursive: true, force: true }).catch(() => {});
+    throw error;
+  }
+  if (hadPrevious) {
+    await rm(previous, { recursive: true, force: true }).catch(() => {});
+  }
 
   const help = join(opts.backupRoot, 'HOW-TO-RESTORE.txt');
   if (!existsSync(help)) await writeFile(help, RESTORE_HELP);
