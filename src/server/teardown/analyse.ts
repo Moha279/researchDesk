@@ -5,7 +5,7 @@ import { detectPlatforms } from '../review-platforms.ts';
 import { SOURCE_LABEL, type ReviewReading } from '../../shared/reviews.ts';
 import { findClaims, withoutDisclaimer } from '../../shared/claims.ts';
 import { readInside } from './inside-read.ts';
-import { stripHtmlBlocks, stripHtmlComments, stripHtmlTags } from '../strip-html.ts';
+import { replaceHtmlBlocks, stripHtmlBlocks, stripHtmlComments, stripHtmlTags } from '../../shared/strip-html.ts';
 import { pageKey, TEARDOWN_ITEMS, type Quote, type RiskyHit, type TeardownItem, type TeardownItemId, type TeardownResult } from '../../shared/teardown.ts';
 
 const MAX_QUOTES = 3;
@@ -35,10 +35,14 @@ function isSiteChrome(tag: string, name: string, inMain: boolean): 'chrome' | 'b
  * `banners` is the announcement bars' text (shown as "site-wide", worth no points).
  */
 export function pageContent(html: string): { html: string; banners: string } {
-  const source = html
-    .replace(/<script\b(?![^<>]*application\/ld\+json)[^<>]*>[\s\S]*?<\/script\s*>/gi, ' ')
-    .replace(/<style\b[^<>]*>[\s\S]*?<\/style\s*>/gi, ' ')
-    .replace(/<!--[\s\S]*?-->/g, ' ');
+  const source = stripHtmlComments(
+    stripHtmlBlocks(
+      replaceHtmlBlocks(html, 'script', (openTag, _inner, full) =>
+        /application\/ld\+json/i.test(openTag) ? full : ' ',
+      ),
+      ['style'],
+    ),
+  );
   const open = /<([a-zA-Z][\w-]*)(?=[\s>/])[^<>]*>/g;
   // <header>/<footer>/<nav> inside <main> belong to the product (e.g. a product__header block).
   const mainStart = source.search(/<main\b/i);

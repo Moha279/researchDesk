@@ -127,7 +127,8 @@ export function costPerServing(
   currency: string | null,
   eurRates: Record<string, number> | null,
 ): { usd: number | null; amount: number; kind: 'one-time' | 'sub' } | null {
-  if (!r.price || !r.servings) return null;
+  if (!r.price || !Number.isFinite(r.price.amount) || r.price.amount <= 0) return null;
+  if (r.servings === null || !Number.isFinite(r.servings) || r.servings <= 0) return null;
   const amount = round2(r.price.amount / r.servings);
   let usd: number | null = null;
   if (currency === 'USD') usd = amount;

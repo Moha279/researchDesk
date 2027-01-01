@@ -1,6 +1,6 @@
 // Reading offers from a product's public data and page text (spec §4). No network here.
 import { absoluteHttp } from '../shopspy/parse.ts';
-import { stripHtmlBlocks, stripHtmlTags } from '../strip-html.ts';
+import { stripHtmlBlocks, stripHtmlTags } from '../../shared/strip-html.ts';
 import type { OfferTier, ProductOffer, ShopProduct } from '../../shared/shop.ts';
 
 export interface ProductJs {
@@ -92,9 +92,14 @@ export function parseProductJs(body: string): ProductJs | null {
  */
 export function bundleQuantity(title: string): number | null {
   const buyGet = title.match(/buy\s*(\d+)(?:\s*get\s*(\d+)(?:\s*free)?)?/i);
-  if (buyGet) return Number(buyGet[1]) + Number(buyGet[2] ?? 0);
+  if (buyGet) {
+    const qty = Number(buyGet[1]) + Number(buyGet[2] ?? 0);
+    return Number.isFinite(qty) && qty > 0 ? qty : null;
+  }
   const pack = title.match(/(\d+)\s*[- ]?\s*(packs?|bottles?|bags?|jars?|boxes|box|tubs?|pouches|pouch|bundles?|months?)\b/i);
-  return pack ? Number(pack[1]) : null;
+  if (!pack) return null;
+  const qty = Number(pack[1]);
+  return Number.isFinite(qty) && qty > 0 ? qty : null;
 }
 
 export type TextOffers = Pick<ProductOffer, 'guarantee' | 'freeGift' | 'freeShipping' | 'trial' | 'pack'>;

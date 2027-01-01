@@ -1,7 +1,7 @@
 // How old a store is: the domain's registration date (RDAP) and its first Wayback Machine copy
 // (Discover spec: Store age badge). Never reads the store itself.
 import type { DatabaseSync } from 'node:sqlite';
-import { httpFetcher, type Fetcher } from './shopspy/lookup.ts';
+import { httpFetcher, sleep, type Fetcher } from './http-fetch.ts';
 import type { StoreAge } from '../shared/discover.ts';
 
 export const IANA_RDAP_URL = 'https://data.iana.org/rdap/dns.json';
@@ -83,17 +83,22 @@ export function createAgeReader(deps: { db: DatabaseSync; fetcher?: Fetcher; now
     }
   }
 
-  async function servers(): Promise<Map<string, string>> {
+  async function servers(): Promise<{ map: Map<string, string>; failed: boolean }> {
     const at = getState('rdap_bootstrap_at');
     const cached = getState('rdap_bootstrap');
-    if (cached && at && now().getTime() - Date.parse(at) < BOOTSTRAP_FRESH_MS) return parseRdapBootstrap(cached);
-    const body = await get(IANA_RDAP_URL);
-    if (body && parseRdapBootstrap(body).size > 0) {
-      putState('rdap_bootstrap', body);
-      putState('rdap_bootstrap_at', now().toISOString());
-      return parseRdapBootstrap(body);
+    if (cached && at && now().getTime() - Date.parse(at) < BOOTSTRAP_FRESH_MS) {
+      return { map: parseRdapBootstrap(cached), failed: false };
     }
-    return parseRdapBootstrap(cached ?? '');
+    const body = await get(IANA_RDAP_URL);
+    if (body) {
+      const parsed = parseRdapBootstrap(body);
+      if (parsed.size > 0) {
+        putState('rdap_bootstrap', body);
+        putState('rdap_bootstrap_at', now().toISOString());
+        return { map: parsed, failed: false };
+      }
+    }
+    return { map: parseRdapBootstrap(cached ?? ''), failed: true };
   }
 
   /**
@@ -123,8 +128,10 @@ export function createAgeReader(deps: { db: DatabaseSync; fetcher?: Fetcher; now
     let registered: string | 'none' | 'error' = (row?.registered_at as string | null) ?? 'none';
     if (!row?.registered_at) {
       const tld = domain.slice(domain.lastIndexOf('.') + 1).toLowerCase();
-      const base = (await servers()).get(tld); // no server (.de, .nz): the registry has no public date
+      const { map, failed } = await servers();
+      const base = map.get(tld); // no server (.de, .nz): the registry has no public date
       if (base) registered = await ask(`${base}domain/${encodeURIComponent(domain)}`, parseRegistrationDate, 404);
+      else if (map.size === 0 && failed) registered = 'error';
     }
     const archived = row?.first_archived_at ? String(row.first_archived_at) : await ask(firstArchiveUrl(domain), parseFirstArchive);
 
@@ -154,7 +161,7 @@ export function createAgeReader(deps: { db: DatabaseSync; fetcher?: Fetcher; now
   async function work(): Promise<void> {
     let first = true;
     while (waiting.length) {
-      if (!first) await new Promise((r) => setTimeout(r, pause));
+      if (!first) await sleep(pause);
       first = false;
       const domain = waiting.shift()!;
       await read(domain).catch(() => null);

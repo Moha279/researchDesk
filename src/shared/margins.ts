@@ -181,15 +181,18 @@ export function buildMarginOptions(product: Pick<ShopProduct, 'price'> | null, o
 
 /** Calculates per-order unit economics and break-even ad limits for each option. */
 export function calculateMargins(options: MarginOption[], costs: MarginCostInput): MarginRow[] {
-  const unitCost = Math.max(0, costs.unitCost);
-  const shippingCost = Math.max(0, costs.shippingCost);
-  const extraUnitShipping = Math.max(0, costs.extraUnitShipping ?? 0);
-  const shippingCharged = Math.max(0, costs.shippingCharged);
-  const feePercent = Math.max(0, costs.feePercent);
-  const feeFixed = Math.max(0, costs.feeFixed);
+  const safe = (n: number | undefined, fallback = 0) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, n) : fallback);
+  const unitCost = safe(costs.unitCost);
+  const shippingCost = safe(costs.shippingCost);
+  const extraUnitShipping = safe(costs.extraUnitShipping);
+  const shippingCharged = safe(costs.shippingCharged);
+  const feePercent = safe(costs.feePercent);
+  const feeFixed = safe(costs.feeFixed);
+  const freeShippingOver =
+    costs.freeShippingOver !== null && Number.isFinite(costs.freeShippingOver) ? costs.freeShippingOver : null;
 
   return options.map((o) => {
-    const shippingPaid = costs.freeShippingOver !== null && o.price >= costs.freeShippingOver ? 0 : shippingCharged;
+    const shippingPaid = freeShippingOver !== null && o.price >= freeShippingOver ? 0 : shippingCharged;
     const revenue = round2(o.price + shippingPaid);
     const cogs = round2(unitCost * o.quantity);
     const parcelShipping = round2(shippingCost + Math.max(0, o.quantity - 1) * extraUnitShipping);

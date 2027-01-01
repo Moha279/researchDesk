@@ -115,13 +115,15 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Projects 24 months of new sales + compounding subscription rebills net of monthly churn. */
 export function simulateMrr24Months(input: MrrInput): MrrSimulation {
-  const m1Rev = Math.max(0, input.month1NewRevenue);
-  const aov = Math.max(1, input.aov);
-  const growth = Math.max(0, input.monthlyGrowthPercent) / 100;
-  const adoption = Math.min(1, Math.max(0, input.subAdoptionPercent / 100));
-  const churn = Math.min(1, Math.max(0, input.monthlyChurnPercent / 100));
-  const renewalMargin = Math.min(1, Math.max(0, input.renewalMarginPercent / 100));
-  const adRatio = Math.min(1, Math.max(0, input.adSpendPercent / 100));
+  const safe = (n: number, min: number, max = Infinity) =>
+    Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min;
+  const m1Rev = safe(input.month1NewRevenue, 0);
+  const aov = safe(input.aov, 1);
+  const growth = safe(input.monthlyGrowthPercent, 0) / 100;
+  const adoption = safe(input.subAdoptionPercent / 100, 0, 1);
+  const churn = safe(input.monthlyChurnPercent / 100, 0, 1);
+  const renewalMargin = safe(input.renewalMarginPercent / 100, 0, 1);
+  const adRatio = safe(input.adSpendPercent / 100, 0, 1);
 
   const months: MrrMonthRow[] = [];
   let activeSubs = 0;

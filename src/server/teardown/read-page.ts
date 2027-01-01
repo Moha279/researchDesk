@@ -1,6 +1,6 @@
 // Reads one page for a teardown, politely: robots.txt first, one page, plus Shopify's product data file.
 import { ValidationError } from '../repo.ts';
-import { isPublicWebPage, LookupError, ResponseTooLargeError, readRobots, type Fetcher, type FetchResponse } from '../shopspy/lookup.ts';
+import { isPublicWebPage, LookupError, readRobots, ResponseTooLargeError, sleep, type Fetcher, type FetchResponse } from '../http-fetch.ts';
 import { parseProductJs, type ProductJs } from '../offers/parse-offers.ts';
 import { analysePage, type VerifiedReviews } from './analyse.ts';
 import { detectPlatforms, productReviewUrl, readReviews, trustboxUrl } from '../review-platforms.ts';
@@ -54,7 +54,7 @@ export async function readTeardown(
   const handle = final.pathname.replace(/\/collections\/[^/]+\/products\//, '/products/').match(/^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/products\/([^/.]+)\/?$/i)?.[1];
   const dataPath = handle ? `/products/${handle}.js` : null;
   if (dataPath && allowed(dataPath)) {
-    await new Promise((resolve) => setTimeout(resolve, deps.pauseMs ?? 500));
+    await sleep(deps.pauseMs ?? 500);
     try {
       const data = await deps.fetcher(`${final.origin}${dataPath}`);
       if (data.status === 200) productJs = parseProductJs(data.body);

@@ -1,4 +1,6 @@
 // Hidden funnel & landing page discovery from Shopify's public sitemap (/sitemap_pages_1.xml).
+import { extractTagBlocks } from './strip-html.ts';
+
 export const FUNNEL_KINDS = ['listicle', 'advertorial', 'offer', 'comparison', 'quiz', 'custom', 'creator'] as const;
 export type FunnelKind = (typeof FUNNEL_KINDS)[number];
 
@@ -36,8 +38,10 @@ const decodeXml = (s: string) => s.replace(/&(amp|lt|gt|quot|apos);/gi, (m, k: s
 /** Extracts same-origin `sitemap_pages_*.xml` child sitemap URLs from a sitemap index. */
 export function parseSitemapIndex(xml: string, origin: string): string[] {
   const out: string[] = [];
-  for (const m of xml.matchAll(/<sitemap\b[^>]*>[\s\S]*?<loc>([\s\S]*?)<\/loc>[\s\S]*?<\/sitemap>/gi)) {
-    const raw = decodeXml(m[1]).trim();
+  for (const block of extractTagBlocks(xml, 'sitemap')) {
+    const loc = extractTagBlocks(block, 'loc')[0];
+    if (!loc) continue;
+    const raw = decodeXml(loc).trim();
     let url: URL;
     try {
       url = new URL(raw, origin);
@@ -110,13 +114,12 @@ export function extractFunnelPages(
   const standardExamples: string[] = [];
 
   for (const xml of xmls) {
-    for (const m of xml.matchAll(/<url\b[^>]*>([\s\S]*?)<\/url>/gi)) {
-      const block = m[1];
-      const locMatch = /<loc>([\s\S]*?)<\/loc>/i.exec(block);
-      if (!locMatch) continue;
+    for (const block of extractTagBlocks(xml, 'url')) {
+      const loc = extractTagBlocks(block, 'loc')[0];
+      if (!loc) continue;
       let url: URL;
       try {
-        url = new URL(decodeXml(locMatch[1]).trim(), origin);
+        url = new URL(decodeXml(loc).trim(), origin);
       } catch {
         continue;
       }
@@ -140,13 +143,13 @@ export function extractFunnelPages(
         continue;
       }
 
-      const modMatch = /<lastmod>([\s\S]*?)<\/lastmod>/i.exec(block);
+      const mod = extractTagBlocks(block, 'lastmod')[0];
       pages.push({
         url: url.href,
         slug: lowerSlug,
         title: slugToTitle(slug) || lowerSlug,
         kind: classifySlug(lowerSlug),
-        lastmod: parseLastmod(modMatch?.[1]),
+        lastmod: parseLastmod(mod),
       });
     }
   }
@@ -168,7 +171,7 @@ export function describeFunnelChanges(before: FunnelPage[], after: FunnelPage[])
 
 /** Plain-text lines for Ask Claude; nothing when never read. */
 export function funnelsText(summary: FunnelSummary | null): string[] {
-  if (!summary) return [];
+  if (!summary || summary.readAt === '') return [];
   if (!summary.sitemapFound) return [`- Funnel & landing pages (read ${summary.readAt.slice(0, 10)}): sitemap not found`];
   if (summary.pages.length === 0) return [`- Funnel & landing pages (read ${summary.readAt.slice(0, 10)}): none found in sitemap`];
   return [

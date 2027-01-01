@@ -287,11 +287,14 @@ export function launchesByMonth(products: ShopProduct[], now: Date): MonthCount[
 
 // ---------- robots.txt ----------
 
-/** Rules for "User-agent: *". Returns a function that says whether a path may be fetched. */
+/** Rules for "BrandPilot" (RFC 9309 exact/prefix match) if present, else "User-agent: *". */
 export function robotsAllows(robotsTxt: string | null): (path: string) => boolean {
   if (!robotsTxt) return () => true;
-  const rules: { allow: boolean; pattern: string }[] = [];
+  const starRules: { allow: boolean; pattern: string }[] = [];
+  const botRules: { allow: boolean; pattern: string }[] = [];
+  let hasBotGroup = false;
   let inStarGroup = false;
+  let inBotGroup = false;
   let lastWasAgent = false;
   for (const raw of robotsTxt.split(/\r?\n/)) {
     const line = raw.replace(/#.*$/, '').trim();
@@ -300,15 +303,24 @@ export function robotsAllows(robotsTxt: string | null): (path: string) => boolea
     const key = field.trim().toLowerCase();
     const value = rest.join(':').trim();
     if (key === 'user-agent') {
+      const agent = value.toLowerCase();
+      const isStar = agent === '*';
+      const isBot = agent === 'brandpilot' || agent.startsWith('brandpilot/');
+      if (isBot) hasBotGroup = true;
       // Consecutive User-agent lines share one group.
-      inStarGroup = lastWasAgent ? inStarGroup || value === '*' : value === '*';
+      inStarGroup = lastWasAgent ? inStarGroup || isStar : isStar;
+      inBotGroup = lastWasAgent ? inBotGroup || isBot : isBot;
       lastWasAgent = true;
       continue;
     }
     lastWasAgent = false;
-    if (!inStarGroup || (key !== 'allow' && key !== 'disallow')) continue;
-    if (value) rules.push({ allow: key === 'allow', pattern: value });
+    if (key !== 'allow' && key !== 'disallow') continue;
+    if (value) {
+      if (inStarGroup) starRules.push({ allow: key === 'allow', pattern: value });
+      if (inBotGroup) botRules.push({ allow: key === 'allow', pattern: value });
+    }
   }
+  const rules = hasBotGroup ? botRules : starRules;
   const matchRobotsPattern = (pattern: string, path: string): boolean => {
     const endAnchored = pattern.endsWith('$');
     const clean = endAnchored ? pattern.slice(0, -1) : pattern;

@@ -388,7 +388,7 @@ export function createShopsRepo(db: DatabaseSync) {
   function listShops(): ShopSummary[] {
     const rows = db
       .prepare(
-        `SELECT s.domain, s.name, s.image_url, s.tracked, s.last_checked_at,
+        `SELECT s.domain, s.name, s.image_url, s.tracked, s.last_checked_at, s.products_available,
            (SELECT product_count FROM shop_snapshots x WHERE x.domain = s.domain ORDER BY checked_at DESC LIMIT 1) AS product_count,
            (SELECT rank FROM shop_ranks r WHERE r.domain = s.domain ORDER BY date DESC LIMIT 1) AS latest_rank
          FROM shops s ORDER BY s.tracked DESC, s.last_checked_at DESC`,
@@ -511,6 +511,7 @@ function toSummary(row: Row): ShopSummary {
     name: String(row.name),
     imageUrl: (row.image_url as string | null) ?? null,
     productCount: row.product_count === null ? 0 : Number(row.product_count),
+    productsAvailable: row.products_available === undefined ? undefined : Number(row.products_available) === 1,
     latestRank: row.latest_rank === null ? null : Number(row.latest_rank),
     tracked: Number(row.tracked) === 1,
     checkedAt: String(row.last_checked_at),
