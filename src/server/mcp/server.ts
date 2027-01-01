@@ -29,42 +29,12 @@ import {
 } from '../../shared/mcp-summary.ts';
 import type { CompareResult } from '../../shared/compare.ts';
 import type { PriceMapResult } from '../../shared/price-map.ts';
-import type { LookupResult, ShopReport, TrendTerm } from '../../shared/shop.ts';
+import type { LookupResult, ShopReport, ShopSummary, TrendTerm } from '../../shared/shop.ts';
 import type { WatchReport } from '../../shared/watch.ts';
-import {
-  DEFAULT_MARKET_ANSWERS,
-  recommendEntryPath,
-  recommendMarket,
-  type EntryPathInput,
-  type MarketCardAnswers,
-} from '../../shared/market-card.ts';
-import { auditNinePdpBlocks, DEFAULT_HERO_CANDIDATE, evaluateHeroCandidate, type HeroCandidateInput } from '../../shared/product-gate.ts';
+import { auditNinePdpBlocks } from '../../shared/product-gate.ts';
 import type { Teardown } from '../../shared/teardown.ts';
-import {
-  buildCustomOfferOptions,
-  calculateMargins,
-  evaluateMarginGuardrails,
-  OFFER_PRESETS,
-  type CustomOfferInput,
-  type MarginCostInput,
-} from '../../shared/margins.ts';
-import { DEFAULT_MRR_INPUT, simulateMrr24Months, type MrrInput } from '../../shared/mrr.ts';
-import {
-  DEFAULT_SOURCING_INPUT,
-  evaluateFactoryGate,
-  evaluateSourcingPlan,
-  type SourcingPlanInput,
-} from '../../shared/sourcing.ts';
-import {
-  auditGoogleShopping,
-  DEFAULT_GOOGLE_SHOPPING_INPUT,
-  DEFAULT_META_ADSET_INPUT,
-  diagnoseMetaAdSet,
-  type GoogleShoppingInput,
-  type MetaAdSetInput,
-} from '../../shared/ads-doctor.ts';
-import { paceScript, type PacerMode } from '../../shared/script-pacer.ts';
 import { markSentence, VOICE_KINDS, type VoiceKind } from '../../shared/voice.ts';
+import { runCalculator } from './calculators.ts';
 
 /**
  * Transport-agnostic execution context.
@@ -187,10 +157,11 @@ function qs(entries: Record<string, string | number | boolean | undefined | null
   return s ? `?${s}` : '';
 }
 
-function sanitizeErrorPaths(message: string): string {
+export function sanitizeErrorPaths(message: string): string {
   return message
-    .replace(/[A-Za-z]:\\[^\s"'`,;)]+/g, '<local-path>')
-    .replace(/\/(?:Users|home|var|tmp|opt|etc)\/[^\s"'`,;)]+/g, '<local-path>');
+    .replace(/[A-Za-z]:[\\/][^\r\n"'`,;)]+/g, '<local-path>')
+    .replace(/\\\\[^\s\\]+[\\/][^\r\n"'`,;)]+/g, '<local-path>')
+    .replace(/\/(?:Users|home|mnt|var|tmp|opt|etc)\/[^\r\n"'`,;)]+/g, '<local-path>');
 }
 
 function normalizeDiscoverMarket(raw: unknown): string | undefined {
@@ -200,103 +171,6 @@ function normalizeDiscoverMarket(raw: unknown): string | undefined {
   if (cleaned === 'us') return 'com';
   if (cleaned === 'gb') return 'uk';
   return cleaned;
-}
-
-function runCalculator(calculator: string, rawInput: Record<string, unknown>): unknown {
-  switch (calculator) {
-    case 'market_card': {
-      const answers: MarketCardAnswers = {
-        ...DEFAULT_MARKET_ANSWERS,
-        ...(rawInput as Partial<MarketCardAnswers>),
-        usUkGates: {
-          ...DEFAULT_MARKET_ANSWERS.usUkGates,
-          ...asObj(rawInput.usUkGates),
-        },
-      };
-      const recommendation = recommendMarket(answers);
-      const budgetTier = rawInput.budgetTier === 'funded' ? 'funded' : 'lean';
-      const experience = rawInput.experience === 'experienced' ? 'experienced' : 'beginner';
-      const entryPath = recommendEntryPath({
-        targetMarket: recommendation.market,
-        budgetTier,
-        experience,
-      } satisfies EntryPathInput);
-      return { recommendation, entryPath };
-    }
-    case 'hero_validator': {
-      const candidate: HeroCandidateInput = {
-        ...DEFAULT_HERO_CANDIDATE,
-        ...(rawInput as Partial<HeroCandidateInput>),
-      };
-      return evaluateHeroCandidate(candidate);
-    }
-    case 'offer_margins': {
-      const offer: CustomOfferInput = {
-        ...OFFER_PRESETS[0]!.offer,
-        ...asObj(rawInput.offer),
-        ...(rawInput as Partial<CustomOfferInput>),
-      };
-      const rawCosts = { ...rawInput, ...asObj(rawInput.costs) };
-      const costs: MarginCostInput = {
-        unitCost: typeof rawCosts.unitCost === 'number' ? rawCosts.unitCost : 8,
-        shippingCost: typeof rawCosts.shippingCost === 'number' ? rawCosts.shippingCost : 5,
-        extraUnitShipping: typeof rawCosts.extraUnitShipping === 'number' ? rawCosts.extraUnitShipping : 1.5,
-        shippingCharged: typeof rawCosts.shippingCharged === 'number' ? rawCosts.shippingCharged : 4.99,
-        feePercent: typeof rawCosts.feePercent === 'number' ? rawCosts.feePercent : 2.9,
-        feeFixed: typeof rawCosts.feeFixed === 'number' ? rawCosts.feeFixed : 0.3,
-        freeShippingOver:
-          rawCosts.freeShippingOver === null || typeof rawCosts.freeShippingOver === 'number'
-            ? rawCosts.freeShippingOver
-            : offer.freeShippingOver,
-      };
-      const daysPerUnit = typeof rawInput.daysPerUnit === 'number' ? rawInput.daysPerUnit : 30;
-      const options = buildCustomOfferOptions(offer);
-      const rows = calculateMargins(options, costs);
-      const guardrails = rows.map((r) => ({
-        label: r.label,
-        ...evaluateMarginGuardrails(r, offer.singlePrice, daysPerUnit),
-      }));
-      const mrr = rawInput.mrr
-        ? simulateMrr24Months({ ...DEFAULT_MRR_INPUT, ...asObj(rawInput.mrr) } as MrrInput)
-        : undefined;
-      return { rows, guardrails, ...(mrr ? { mrr } : {}) };
-    }
-    case 'sourcing_40_60': {
-      const planInput: SourcingPlanInput = {
-        ...DEFAULT_SOURCING_INPUT,
-        ...(rawInput as Partial<SourcingPlanInput>),
-      };
-      const plan = evaluateSourcingPlan(planInput);
-      const checkedFactoryIds = Array.isArray(rawInput.checkedFactoryIds)
-        ? rawInput.checkedFactoryIds.filter((x): x is string => typeof x === 'string')
-        : [];
-      return { plan, factoryGate: evaluateFactoryGate(checkedFactoryIds) };
-    }
-    case 'ads_doctor': {
-      const channel = rawInput.channel === 'google' ? 'google' : rawInput.channel === 'both' ? 'both' : 'meta';
-      const meta =
-        channel === 'meta' || channel === 'both'
-          ? diagnoseMetaAdSet({ ...DEFAULT_META_ADSET_INPUT, ...asObj(rawInput.meta ?? rawInput) } as MetaAdSetInput)
-          : undefined;
-      const google =
-        channel === 'google' || channel === 'both'
-          ? auditGoogleShopping({
-              ...DEFAULT_GOOGLE_SHOPPING_INPUT,
-              ...asObj(rawInput.google ?? rawInput),
-            } as GoogleShoppingInput)
-          : undefined;
-      return { ...(meta ? { meta } : {}), ...(google ? { google } : {}) };
-    }
-    case 'script_pacer': {
-      const scriptText = typeof rawInput.scriptText === 'string' ? rawInput.scriptText : '';
-      const mode: PacerMode = rawInput.mode === 'kling' ? 'kling' : 'vsl';
-      return paceScript(scriptText, mode);
-    }
-    default:
-      throw new Error(
-        `Field "calculator" is required and must be one of: market_card, hero_validator, offer_margins, sourcing_40_60, ads_doctor, script_pacer.`,
-      );
-  }
 }
 
 const ALLOWED_SECTIONS = new Set<string>(SHOP_SECTIONS);
@@ -324,9 +198,12 @@ async function executeTool(ctx: McpContext, name: string, args: Record<string, u
   }
   switch (name) {
     case 'list_shops': {
-      const shops = (await apiJson(ctx, '/api/shops')) as unknown[];
+      const shops = (await apiJson(ctx, '/api/shops')) as ShopSummary[];
       const page = pageOf(shops, args.offset as number | undefined);
-      return { shops: page.items, total: page.total, offset: page.offset, left: page.left };
+      const items = page.items.map((s) =>
+        s.productsAvailable === false ? { ...s, productCount: 'not read' } : s,
+      );
+      return { shops: items, total: page.total, offset: page.offset, left: page.left };
     }
     case 'lookup_shop': {
       const query = typeof args.query === 'string' ? args.query.trim() : '';
@@ -368,7 +245,14 @@ async function executeTool(ctx: McpContext, name: string, args: Record<string, u
       if ('niche' in args) patch.niche = args.niche;
       if ('hero' in args) patch.hero = args.hero;
       if ('mine' in args) patch.mine = args.mine;
-      return apiJson(ctx, ...patchJson(`/api/shops/${encodePathSegment(domain)}`, patch));
+      const report = (await apiJson(ctx, ...patchJson(`/api/shops/${encodePathSegment(domain)}`, patch))) as ShopReport;
+      return {
+        domain: report.domain,
+        tracked: report.tracked,
+        niche: report.niche,
+        mine: report.mine,
+        summary: summarizeShop(report, MAX_SUMMARY_CHARS - 250),
+      };
     }
     case 'compare_shops': {
       const domains = Array.isArray(args.domains)
@@ -725,10 +609,10 @@ async function readResource(ctx: McpContext, uri: string) {
     throw new Error(`Unknown resource "${uri}".`);
   }
   const [shops, folders, niches, items] = await Promise.all([
-    apiJson(ctx, '/api/shops').catch(() => []),
-    apiJson(ctx, '/api/folders').catch(() => []),
-    apiJson(ctx, '/api/niches').catch(() => []),
-    apiJson(ctx, '/api/items').catch(() => []),
+    apiJson(ctx, '/api/shops'),
+    apiJson(ctx, '/api/folders'),
+    apiJson(ctx, '/api/niches'),
+    apiJson(ctx, '/api/items'),
   ]);
   const shopList = Array.isArray(shops) ? shops : [];
   const folderList = Array.isArray(folders) ? folders : [];
@@ -800,7 +684,7 @@ export function createMcpHandler(ctx: McpContext): McpMessageHandler {
             const data = await executeTool(ctx, name, asObj(params.arguments));
             return ok(id, toolResult(data));
           } catch (e) {
-            return ok(id, toolResult({ error: e instanceof Error ? e.message : String(e) }, true));
+            return ok(id, toolResult({ error: sanitizeErrorPaths(e instanceof Error ? e.message : String(e)) }, true));
           }
         }
         case 'resources/list':
@@ -811,14 +695,14 @@ export function createMcpHandler(ctx: McpContext): McpMessageHandler {
           try {
             return ok(id, await readResource(ctx, uri));
           } catch (e) {
-            return err(id, -32002, e instanceof Error ? e.message : String(e));
+            return err(id, -32002, sanitizeErrorPaths(e instanceof Error ? e.message : String(e)));
           }
         }
         default:
           return isNotification ? null : err(id, -32601, `Method not found: ${req.method}`);
       }
     } catch (e) {
-      return isNotification ? null : err(id, -32603, e instanceof Error ? e.message : 'Internal MCP error.');
+      return isNotification ? null : err(id, -32603, sanitizeErrorPaths(e instanceof Error ? e.message : 'Internal MCP error.'));
     }
   };
 }

@@ -47,8 +47,8 @@ export function buildWatchReport(
       checkedAt: String(s.last_checked_at),
       lastError: (s.last_error as string | null) ?? null,
       changes,
-      rank: rankChange(ranksFor.all({ domain }) as Row[], opts.days),
-      reviews: reviewGrowth(db, domain, opts.days),
+      rank: rankChange(ranksFor.all({ domain }) as Row[], opts.days, opts.now),
+      reviews: reviewGrowth(db, domain, opts.days, opts.now),
     };
   });
 
@@ -62,15 +62,25 @@ export function buildWatchReport(
   };
 }
 
+const STALE_RANK_DAYS = 14;
+
 /** Latest rank and how many places it climbed over the period (positive = more visitors). */
-function rankChange(rows: Row[], days: number): WatchShop['rank'] {
+function rankChange(rows: Row[], days: number, now: Date): WatchShop['rank'] {
   if (rows.length < 2) return null;
+  const first = rows[0];
   const latest = rows[rows.length - 1];
-  const target = Date.parse(String(latest.date)) - days * DAY_MS;
+  const firstMs = Date.parse(String(first.date));
+  const latestMs = Date.parse(String(latest.date));
+  if (!Number.isFinite(firstMs) || !Number.isFinite(latestMs)) return null;
+  if (now.getTime() - latestMs > STALE_RANK_DAYS * DAY_MS) return null;
+  if (Math.round((latestMs - firstMs) / DAY_MS) < days) return null;
+  const target = latestMs - days * DAY_MS;
   const before = rows
     .slice(0, -1)
     .reduce((best, r) =>
       Math.abs(Date.parse(String(r.date)) - target) < Math.abs(Date.parse(String(best.date)) - target) ? r : best,
     );
+  const maxGap = Math.max(1, Math.round(days * 0.1));
+  if (Math.abs(Date.parse(String(before.date)) - target) > maxGap * DAY_MS) return null;
   return { latest: Number(latest.rank), change: Number(before.rank) - Number(latest.rank) };
 }

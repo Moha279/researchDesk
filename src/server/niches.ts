@@ -2,6 +2,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Hono } from 'hono';
 import { transaction } from './db.ts';
+import { jsonBody } from './http-helpers.ts';
 import { NotFoundError, ValidationError } from './repo.ts';
 import { NICHE_NAME_MAX, NICHE_PALETTE, type NicheInfo } from '../shared/niches.ts';
 
@@ -80,20 +81,25 @@ export function createNichesRepo(db: DatabaseSync) {
 
   function update(id: number, patch: NicheInput): NicheInfo {
     mustGet(id);
-    if (patch.name !== undefined) {
-      const name = cleanName(patch.name);
-      if (nameTaken(name, id)) throw new ValidationError(`A niche called "${name}" already exists.`);
-      db.prepare('UPDATE niches SET name = $name WHERE id = $id').run({ id, name });
+    const nextName = patch.name === undefined ? undefined : cleanName(patch.name);
+    if (nextName !== undefined && nameTaken(nextName, id)) {
+      throw new ValidationError(`A niche called "${nextName}" already exists.`);
     }
-    if (patch.colour !== undefined) db.prepare('UPDATE niches SET colour = $c WHERE id = $id').run({ id, c: cleanColour(patch.colour) });
-    if (patch.tags !== undefined) db.prepare('UPDATE niches SET tags = $t WHERE id = $id').run({ id, t: JSON.stringify(cleanWords(patch.tags, 'Tags')) });
-    if (patch.trendIgnore !== undefined) {
-      db.prepare('UPDATE niches SET trend_ignore = $t WHERE id = $id').run({ id, t: JSON.stringify(cleanWords(patch.trendIgnore, 'Words Trends ignores')) });
+    const nextColour = patch.colour === undefined ? undefined : cleanColour(patch.colour);
+    const nextTags = patch.tags === undefined ? undefined : JSON.stringify(cleanWords(patch.tags, 'Tags'));
+    const nextIgnore =
+      patch.trendIgnore === undefined ? undefined : JSON.stringify(cleanWords(patch.trendIgnore, 'Words Trends ignores'));
+    if (patch.healthChecks !== undefined && typeof patch.healthChecks !== 'boolean') {
+      throw new ValidationError('healthChecks must be true or false.');
     }
-    if (patch.healthChecks !== undefined) {
-      if (typeof patch.healthChecks !== 'boolean') throw new ValidationError('healthChecks must be true or false.');
-      db.prepare('UPDATE niches SET health_checks = $h WHERE id = $id').run({ id, h: patch.healthChecks ? 1 : 0 });
-    }
+    const nextHealth = patch.healthChecks === undefined ? undefined : patch.healthChecks ? 1 : 0;
+    transaction(db, () => {
+      if (nextName !== undefined) db.prepare('UPDATE niches SET name = $name WHERE id = $id').run({ id, name: nextName });
+      if (nextColour !== undefined) db.prepare('UPDATE niches SET colour = $c WHERE id = $id').run({ id, c: nextColour });
+      if (nextTags !== undefined) db.prepare('UPDATE niches SET tags = $t WHERE id = $id').run({ id, t: nextTags });
+      if (nextIgnore !== undefined) db.prepare('UPDATE niches SET trend_ignore = $t WHERE id = $id').run({ id, t: nextIgnore });
+      if (nextHealth !== undefined) db.prepare('UPDATE niches SET health_checks = $h WHERE id = $id').run({ id, h: nextHealth });
+    });
     return mustGet(id);
   }
 
@@ -135,9 +141,9 @@ export function registerNicheRoutes(app: Hono, niches: NichesRepo) {
     return id;
   };
   app.get('/api/niches', (c) => c.json(niches.list()));
-  app.post('/api/niches', async (c) => c.json(niches.create((await c.req.json()) as NicheInput), 201));
-  app.put('/api/niches/order', async (c) => c.json(niches.reorder(((await c.req.json()) as { ids: number[] }).ids)));
-  app.patch('/api/niches/:id', async (c) => c.json(niches.update(nicheId(c.req.param('id')), (await c.req.json()) as NicheInput)));
+  app.post('/api/niches', async (c) => c.json(niches.create((await jsonBody(c)) as NicheInput), 201));
+  app.put('/api/niches/order', async (c) => c.json(niches.reorder(((await jsonBody(c)) as { ids: number[] }).ids)));
+  app.patch('/api/niches/:id', async (c) => c.json(niches.update(nicheId(c.req.param('id')), (await jsonBody(c)) as NicheInput)));
   app.get('/api/niches/:id/usage', (c) => c.json(niches.usage(nicheId(c.req.param('id')))));
   app.delete('/api/niches/:id', (c) => {
     niches.remove(nicheId(c.req.param('id')));

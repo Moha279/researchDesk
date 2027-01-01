@@ -1,6 +1,6 @@
 // Finds a store's review platform in its HTML and reads the public data the platform serves to its
 // own widgets (verified reviews spec). Each platform host's robots.txt is respected.
-import { readRobots, type Fetcher } from './shopspy/lookup.ts';
+import { readRobots, sleep, type Fetcher } from './http-fetch.ts';
 import { shapeWarning, SOURCE_LABEL, type PlatformInfo, type ReviewReading, type ReviewSource } from '../shared/reviews.ts';
 
 export { shapeWarning, SOURCE_LABEL, type PlatformInfo, type ReviewReading, type ReviewSource };
@@ -85,14 +85,17 @@ export function parseReviewAnswer(source: ReviewSource, body: string): ReviewRea
     const a = data.reviewAggregate as Record<string, unknown> | undefined;
     const count = num(a?.ratingAndReviewCount);
     if (!a || count === null || count < 0) return null;
-    const levels = (a.ratingAndReviewCountByLevel ?? {}) as Record<string, unknown>;
-    const level = (n: number) => num(levels[`level${n}Count`]) ?? 0;
+    const levels = a.ratingAndReviewCountByLevel as Record<string, unknown> | undefined;
+    const hasLevels = levels !== null && levels !== undefined && typeof levels === 'object';
+    const l5 = hasLevels ? num(levels.level5Count) : null;
+    const l1 = hasLevels ? num(levels.level1Count) : null;
+    const l2 = hasLevels ? num(levels.level2Count) : null;
     const total = num(a.ratingAndReviewValuesTotal);
     return {
       source, count,
       rating: count && total !== null ? total / count : null,
-      fiveShare: count ? level(5) / count : null,
-      lowShare: count ? (level(1) + level(2)) / count : null,
+      fiveShare: count && l5 !== null ? l5 / count : null,
+      lowShare: count && l1 !== null && l2 !== null ? (l1 + l2) / count : null,
       asOf: day(a.dateUpdated),
     };
   }
@@ -105,11 +108,14 @@ export function parseReviewAnswer(source: ReviewSource, body: string): ReviewRea
   const reviews = (entity?.numberOfReviews ?? {}) as Record<string, unknown>;
   const count = num(reviews.total);
   if (!entity || count === null || count < 0) return null;
+  const five = num(reviews.fiveStars);
+  const one = num(reviews.oneStar);
+  const two = num(reviews.twoStars);
   return {
     source, count,
     rating: num(entity.trustScore),
-    fiveShare: count ? (num(reviews.fiveStars) ?? 0) / count : null,
-    lowShare: count ? ((num(reviews.oneStar) ?? 0) + (num(reviews.twoStars) ?? 0)) / count : null,
+    fiveShare: count && five !== null ? five / count : null,
+    lowShare: count && one !== null && two !== null ? (one + two) / count : null,
     asOf: null,
   };
 }
@@ -120,7 +126,6 @@ const lanes = new Map<string, Promise<unknown>>();
 const sharedRobots = new Map<string, (path: string) => boolean>();
 let sharedRobotsSince = Date.now();
 const ROBOTS_KEEP_MS = 12 * 60 * 60 * 1000;
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** One platform read, in turn with other reads to the same host. Any failure → null. */
 export async function readReviews(
@@ -150,7 +155,9 @@ async function readOnce(
   const u = new URL(url);
   let allowed = robots.get(u.origin);
   if (!allowed) {
-    allowed = (await readRobots(fetcher, u.origin)).allowed;
+    const res = await readRobots(fetcher, u.origin);
+    if (res.unreachable) return null; // never cache a temporary failure as a 12-hour deny
+    allowed = res.allowed;
     robots.set(u.origin, allowed);
   }
   if (!allowed(u.pathname)) return null;

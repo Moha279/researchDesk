@@ -167,8 +167,11 @@ const CAPS_TIERS: readonly SummaryCaps[] = [
 ];
 
 function summarizePolicies(policies: PolicySummary | null, caps: SummaryCaps, clip: (s: string, max: number, label: string) => string) {
-  if (!policies) {
-    return { status: 'not read', reason: 'Offer and policy pages have not been read yet.' };
+  if (!policies || policies.readAt === '') {
+    return {
+      status: 'not read',
+      reason: policies?.lastError ? clip(policies.lastError, caps.note, 'policies.lastError') : 'Offer and policy pages have not been read yet.',
+    };
   }
   const f = policies.facts;
   if (!caps.includePolicyDetails) {
@@ -212,8 +215,11 @@ function summarizePolicies(policies: PolicySummary | null, caps: SummaryCaps, cl
 }
 
 function summarizeFunnels(funnels: FunnelSummary | null | undefined, caps: SummaryCaps, clip: (s: string, max: number, label: string) => string) {
-  if (!funnels) {
-    return { status: 'not read', reason: 'Sitemap funnel pages have not been read yet.' };
+  if (!funnels || funnels.readAt === '') {
+    return {
+      status: 'not read',
+      reason: funnels?.lastError ? clip(funnels.lastError, caps.note, 'funnels.lastError') : 'Sitemap funnel pages have not been read yet.',
+    };
   }
   if (!funnels.sitemapFound) {
     return {
@@ -628,8 +634,11 @@ export function shopSections(report: ShopReport, sections: readonly ShopSection[
         break;
       }
       case 'policies': {
-        if (!report.policies) {
-          out.policies = { status: 'not read', reason: 'Offer and policy pages have not been read yet.' };
+        if (!report.policies || report.policies.readAt === '') {
+          out.policies = {
+            status: 'not read',
+            reason: report.policies?.lastError ?? 'Offer and policy pages have not been read yet.',
+          };
           break;
         }
         out.policies = {
@@ -644,8 +653,11 @@ export function shopSections(report: ShopReport, sections: readonly ShopSection[
         break;
       }
       case 'funnels': {
-        if (!report.funnels) {
-          out.funnels = { status: 'not read', reason: 'Sitemap funnel pages have not been read yet.' };
+        if (!report.funnels || report.funnels.readAt === '') {
+          out.funnels = {
+            status: 'not read',
+            reason: report.funnels?.lastError ?? 'Sitemap funnel pages have not been read yet.',
+          };
           break;
         }
         if (!report.funnels.sitemapFound) {

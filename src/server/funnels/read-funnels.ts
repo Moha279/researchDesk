@@ -1,6 +1,6 @@
 // Reads a store's public sitemap (/sitemap.xml and /sitemap_pages_*.xml) politely:
 // at most 5 XML fetches, one at a time with a pause, robots.txt respected.
-import { readRobots, type Fetcher } from '../shopspy/lookup.ts';
+import { readRobots, sleep, type Fetcher } from '../http-fetch.ts';
 import { extractFunnelPages, parseSitemapIndex, type FunnelPage } from '../../shared/funnels.ts';
 
 export const MAX_FUNNEL_READS = 5;
@@ -40,7 +40,7 @@ export async function readFunnels(
       return null;
     }
     visited.add(url.href);
-    if (reads > 0 && pause > 0) await new Promise((r) => setTimeout(r, pause));
+    if (reads > 0 && pause > 0) await sleep(pause);
     reads++;
     try {
       const res = await opts.fetcher(url.href);

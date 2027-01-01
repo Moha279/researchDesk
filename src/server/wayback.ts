@@ -1,9 +1,9 @@
 // Homepage history from the Internet Archive's Wayback Machine (spec §10).
 // Read on demand only: one snapshot per month, up to 24, one at a time with a pause.
 import type { DatabaseSync } from 'node:sqlite';
-import { ResponseTooLargeError, type Fetcher } from './shopspy/lookup.ts';
+import { ResponseTooLargeError, sleep, type Fetcher } from './http-fetch.ts';
 import type { HistoryResult, Snapshot } from '../shared/shop.ts';
-import { stripHtmlBlocks, stripHtmlTags } from './strip-html.ts';
+import { stripHtmlBlocks, stripHtmlTags } from '../shared/strip-html.ts';
 
 type Row = Record<string, unknown>;
 const STOPPED = 'The archive stopped answering; try again later. What loaded is shown.';
@@ -122,7 +122,7 @@ export async function loadHistory(
   for (const entry of entries) {
     if (stoppedEarly) break;
     if (stored.has(entry.timestamp)) continue;
-    if (!first) await new Promise((resolve) => setTimeout(resolve, opts.pauseMs ?? 1000));
+    if (!first) await sleep(opts.pauseMs ?? 1000);
     first = false;
     const archiveUrl = `https://web.archive.org/web/${entry.timestamp}/${entry.original}`;
     try {

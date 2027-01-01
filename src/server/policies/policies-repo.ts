@@ -22,10 +22,10 @@ export function getPolicySummary(db: DatabaseSync, domain: string): PolicySummar
   };
 }
 
-/** When the facts shown were read (a failed weekly read keeps the older date). */
+/** When the facts shown were read (a failed weekly or first read returns null so it retries). */
 export function policiesReadAt(db: DatabaseSync, domain: string): Date | null {
   const row = db.prepare('SELECT read_at FROM policy_reads WHERE domain = $domain').get({ domain }) as Row | undefined;
-  return row ? new Date(String(row.read_at)) : null;
+  return row && row.read_at ? new Date(String(row.read_at)) : null;
 }
 
 /**
@@ -36,21 +36,23 @@ export function savePolicies(shops: ShopsRepo, domain: string, read: PolicyRead,
   const db = shops.db;
   const stamp = now.toISOString();
   const before = getPolicySummary(db, domain);
+  const hadGoodBefore = before !== null && before.readAt !== '';
   transaction(db, () => {
     if (read.unreachable) {
-      if (before) {
+      if (hadGoodBefore) {
         db.prepare('UPDATE policy_reads SET last_try_at = $stamp, last_error = $error WHERE domain = $domain').run({ domain, stamp, error: KEPT_LAST });
         return;
       }
-      // Never read before: keep an empty read so the card can say why.
+      // Never read successfully before: leave read_at empty so retries run and MCP says "not read".
       db.prepare(
-        `INSERT INTO policy_reads (domain, read_at, facts, pages, last_try_at, last_error) VALUES ($domain, $stamp, $facts, $pages, $stamp, $error)`,
+        `INSERT INTO policy_reads (domain, read_at, facts, pages, last_try_at, last_error) VALUES ($domain, '', $facts, $pages, $stamp, $error)
+         ON CONFLICT(domain) DO UPDATE SET last_try_at = excluded.last_try_at, last_error = excluded.last_error`,
       ).run({ domain, stamp, facts: JSON.stringify(read.facts), pages: JSON.stringify(read.pages), error: 'The store could not be read right now. Try again later.' });
       return;
     }
     let facts = read.facts;
     let error: string | null = null;
-    if (before) {
+    if (hadGoodBefore) {
       // Pages that failed this time: their old facts are neither compared nor dropped.
       const failed = new Set(read.pages.filter((p) => !p.ok).map((p) => p.url));
       const url = new URL('/', shops.getReport(domain)?.url ?? `https://${domain}/`).href;

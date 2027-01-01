@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import type { DatabaseSync } from 'node:sqlite';
 import { NotFoundError, ValidationError } from '../repo.ts';
+import { jsonBody } from '../http-helpers.ts';
 import type { Fetcher } from '../shopspy/lookup.ts';
 import { normaliseLink, readTeardown } from './read-page.ts';
 import { createTeardownRepo } from './teardown-repo.ts';
@@ -18,7 +19,7 @@ export function registerTeardownRoutes(app: Hono, deps: { db: DatabaseSync; fetc
   };
 
   app.post('/api/teardowns', async (c) => {
-    const body = (await c.req.json()) as { url?: unknown };
+    const body = await jsonBody(c);
     const link = typeof body?.url === 'string' ? body.url : '';
     const key = pageKey(normaliseLink(link).href);
     let job = running.get(key);
@@ -28,7 +29,9 @@ export function registerTeardownRoutes(app: Hono, deps: { db: DatabaseSync; fetc
         .finally(() => running.delete(key));
       running.set(key, job);
     }
-    return c.json(repo.get(await job), 201);
+    const saved = repo.get(await job);
+    if (!saved) throw new NotFoundError('Teardown not found.');
+    return c.json(saved, 201);
   });
 
   app.get('/api/teardowns', (c) => c.json(repo.list()));

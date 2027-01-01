@@ -4,6 +4,7 @@
 
 import { toCsv } from './csv.ts';
 import { toUsd } from './currency.ts';
+import { replaceHtmlBlocks, stripHtmlBlocks, stripHtmlComments, stripHtmlTags } from './strip-html.ts';
 
 export const POLICY_MARKETS = ['US', 'UK', 'DE', 'CA', 'AU', 'NZ'] as const;
 export type PolicyMarket = (typeof POLICY_MARKETS)[number];
@@ -58,21 +59,20 @@ const ENTITIES: Record<string, string> = { amp: '&', nbsp: ' ', quot: '"', apos:
 
 /** Visible text of a page: menus, header, footer and scripts left out; blocks become lines. */
 export function htmlToText(html: string): string {
-  return html
-    .replace(/<(script|style|noscript|svg|nav|footer|template|iframe)\b[\s\S]*?<\/\1>/gi, ' ')
-    // The header is menus and logos, except its announcement bar ("Free shipping over $35").
-    // shortcut: the bar ends at its first closing tag of the same name (fine for <p>/<span> inside), upgrade to a balanced HTML parser if announcement bars ever nest same-name tags.
-    .replace(/<header\b[\s\S]*?<\/header>/gi, (h) => ` ${(h.match(ANNOUNCEMENT) ?? []).join('\n')}\n`)
-    .replace(/<!--[\s\S]*?-->/g, ' ')
+  const withoutBlocks = stripHtmlBlocks(html, ['script', 'style', 'noscript', 'svg', 'nav', 'footer', 'template', 'iframe']);
+  // The header is menus and logos, except its announcement bar ("Free shipping over $35").
+  // shortcut: the bar ends at its first closing tag of the same name (fine for <p>/<span> inside), upgrade to a balanced HTML parser if announcement bars ever nest same-name tags.
+  const withoutHeader = replaceHtmlBlocks(withoutBlocks, 'header', (_open, _inner, h) => ` ${(h.match(ANNOUNCEMENT) ?? []).join('\n')}\n`);
+  const withBreaks = stripHtmlComments(withoutHeader)
     // Table rows stay one line, cells split by " | ", so a row keeps its country with its values.
     .replace(/<\/t[dh]>/gi, CELL)
     .replace(/<(br|\/p|\/li|\/h[1-6]|\/tr|\/section|\/article)\b[^>]*>/gi, '\n')
-    .replace(/<\/div>(?![^<]*<\/t[dh]>)/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/<\/div>(?![^<]*<\/t[dh]>)/gi, '\n');
+  return stripHtmlTags(withBreaks)
     .replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, code: string) => {
       if (code[0] === '#') {
         const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-        return Number.isFinite(n) ? String.fromCodePoint(n) : m;
+        return Number.isFinite(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
       }
       return ENTITIES[code.toLowerCase()] ?? m;
     })
@@ -589,7 +589,7 @@ export const NOT_FOUND = 'not found on these pages';
 
 /** One line per fact, each with the sentence it came from; nothing when never read. */
 export function policiesText(p: PolicySummary | null): string[] {
-  if (!p) return [];
+  if (!p || p.readAt === '') return [];
   const f = p.facts;
   const quote = (v: { source: PolicySource }) => ` — “${v.source.sentence}”`;
   const list = <T>(label: string, values: PolicyValue<T>[], show: (v: T) => string) =>

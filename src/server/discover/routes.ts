@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import { ValidationError } from '../repo.ts';
+import { jsonBody } from '../http-helpers.ts';
 import type { DiscoverRepo } from './discover-repo.ts';
 import type { TrancoService } from './tranco.ts';
 import type { AgeReader } from '../store-age.ts';
@@ -57,7 +58,7 @@ export function registerDiscoverRoutes(app: Hono, { repo, tranco, ages, now = ()
   app.post('/api/discover/update', async (c) => c.json(await update(true)));
 
   app.post('/api/discover/lists', async (c) => {
-    const body = (await c.req.json()) as Record<string, unknown>;
+    const body = await jsonBody(c);
     const list = repo.createList(text(body.name, 'name') ?? '', text(body.words, 'words') ?? '', text(body.skip, 'skip') ?? '');
     repo.rescanList(list.id, tranco.sites(), now());
     queueAges();
@@ -66,7 +67,7 @@ export function registerDiscoverRoutes(app: Hono, { repo, tranco, ages, now = ()
 
   app.patch('/api/discover/lists/:id', async (c) => {
     const id = listId(c.req.param('id'));
-    const body = (await c.req.json()) as Record<string, unknown>;
+    const body = await jsonBody(c);
     const patch = { name: text(body.name, 'name'), words: text(body.words, 'words'), skip: text(body.skip, 'skip') };
     repo.updateList(id, patch);
     if (patch.words !== undefined || patch.skip !== undefined) {
@@ -97,7 +98,7 @@ export function registerDiscoverRoutes(app: Hono, { repo, tranco, ages, now = ()
   });
 
   app.put('/api/discover/sites/:domain/status', async (c) => {
-    const body = (await c.req.json()) as { status?: unknown };
+    const body = await jsonBody(c);
     const status = body.status ?? null;
     if (status !== null && status !== 'saved' && status !== 'hidden') throw new ValidationError('Unknown status.');
     repo.setStatus(c.req.param('domain'), status);

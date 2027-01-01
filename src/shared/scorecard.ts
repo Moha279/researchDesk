@@ -114,6 +114,7 @@ function traffic(input: ScorecardInput): Omit<Signal, 'id' | 'label' | 'weight'>
   if (span < 21) return missing;
   const start = input.ranks.find((r) => r.date === w.start)!.rank;
   const end = input.ranks.find((r) => r.date === w.end)!.rank;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start <= 0 || end <= 0) return missing;
   const change = ((start - end) / start) * 100 * (30 / span);
   return {
     score: Math.round(clamp(50 + change * 2.5)),

@@ -305,7 +305,7 @@ export const HELP = {
   },
   changes: {
     title: 'Changes since the previous check',
-    what: 'What changed between the last two checks of this shop: new and removed products, price changes, apps added or removed, and offer changes.',
+    what: 'What changed between the last two checks of this shop: new and removed products, price changes, apps, offers, policies and funnel pages.',
     read: ['Price shows old → new.', 'Track the shop to check it every day.'],
     page: 'Shop page',
   },
@@ -659,7 +659,7 @@ export const HELP = {
   // ---------- watch ----------
   'watch-page': {
     title: 'Watch',
-    what: 'What your tracked shops changed in the last 7 or 30 days: new and removed products, price changes, apps and offers.',
+    what: 'What your tracked shops changed in the last 7 or 30 days: products, prices, apps, offers, policies and funnel pages.',
     read: [
       'Only tracked shops appear. Track a shop on its page.',
       'Check all now re-checks every tracked shop at once.',

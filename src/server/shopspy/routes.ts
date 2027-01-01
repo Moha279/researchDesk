@@ -1,5 +1,7 @@
 import type { Hono } from 'hono';
 import { ValidationError } from '../repo.ts';
+import { transaction } from '../db.ts';
+import { jsonBody } from '../http-helpers.ts';
 import { adLibraryLinks, domainFromQuery } from './parse.ts';
 import { lookupShop as liveLookup, type LookupOptions, type Fetcher } from './lookup.ts';
 import type { FetchedShop, ShopsRepo } from './shops-repo.ts';
@@ -58,7 +60,7 @@ export function registerShopRoutes(
   };
 
   app.post('/api/lookup', async (c) => {
-    const body = (await c.req.json()) as { query?: unknown; refresh?: unknown };
+    const body = await jsonBody(c);
     const query = typeof body.query === 'string' ? body.query.trim() : '';
     if (!query) throw new ValidationError('Type a website, brand or product name.');
     if (query.length > 200) throw new ValidationError('That search is too long.');
@@ -131,7 +133,7 @@ export function registerShopRoutes(
 
   app.patch('/api/shops/:domain', async (c) => {
     const domain = c.req.param('domain');
-    const body = (await c.req.json()) as { tracked?: unknown; niche?: unknown; hero?: unknown; mine?: unknown };
+    const body = await jsonBody(c);
     // Check every field before changing any, so a bad one never leaves a half-done update.
     if (body.mine !== undefined && typeof body.mine !== 'boolean') throw new ValidationError('mine must be true or false.');
     if (body.hero !== undefined && body.hero !== null && typeof body.hero !== 'string') throw new ValidationError('hero must be a product id or null.');
@@ -139,15 +141,19 @@ export function registerShopRoutes(
     if (body.niche !== undefined && body.niche !== null && !(typeof body.niche === 'number' && Number.isInteger(body.niche))) {
       throw new ValidationError('Unknown niche.');
     }
-    if (body.niche !== undefined) shops.setNiche(domain, body.niche as number | null);
-    if (body.hero !== undefined) shops.setHero(domain, body.hero as string | null);
-    if (body.mine !== undefined) shops.setMine(domain, body.mine as boolean);
-    if (body.tracked !== undefined) {
-      const wasTracked = shops.getReport(domain)?.tracked;
-      shops.setTracked(domain, body.tracked as boolean);
-      // Start the first review count and offer read now instead of waiting for tomorrow's check.
-      if (body.tracked && !wasTracked && (reviews || offers)) void check(domain, true).catch(() => {});
-    }
+    let shouldCheck = false;
+    transaction(shops.db, () => {
+      if (body.niche !== undefined) shops.setNiche(domain, body.niche as number | null);
+      if (body.hero !== undefined) shops.setHero(domain, body.hero as string | null);
+      if (body.mine !== undefined) shops.setMine(domain, body.mine as boolean);
+      if (body.tracked !== undefined) {
+        const wasTracked = shops.getReport(domain)?.tracked;
+        shops.setTracked(domain, body.tracked as boolean);
+        shouldCheck = Boolean(body.tracked && !wasTracked && (reviews || offers));
+      }
+    });
+    // Start the first review count and offer read after committing instead of waiting for tomorrow's check.
+    if (shouldCheck) void check(domain, true).catch(() => {});
     return c.json(shops.getReport(domain));
   });
 
@@ -166,7 +172,8 @@ export function registerShopRoutes(
       }
       await running;
     }
-    const report = shops.getReport(domain)!;
+    const report = shops.getReport(domain);
+    if (!report) return c.json({ error: 'Shop not found. Search for it first.' }, 404);
     const result: LookupResult = { kind: 'shop', report, links: linksFor(report) };
     return c.json(result);
   });
@@ -183,7 +190,8 @@ export function registerShopRoutes(
       policiesInFlight.set(domain, running);
     }
     await running;
-    const report = shops.getReport(domain)!;
+    const report = shops.getReport(domain);
+    if (!report) return c.json({ error: 'Shop not found. Search for it first.' }, 404);
     const result: LookupResult = { kind: 'shop', report, links: linksFor(report) };
     return c.json(result);
   });
@@ -220,7 +228,8 @@ export function registerShopRoutes(
       funnelsInFlight.set(domain, running);
     }
     await running;
-    const report = shops.getReport(domain)!;
+    const report = shops.getReport(domain);
+    if (!report) return c.json({ error: 'Shop not found. Search for it first.' }, 404);
     const result: LookupResult = { kind: 'shop', report, links: linksFor(report) };
     return c.json(result);
   });
@@ -282,7 +291,7 @@ export function registerShopRoutes(
   app.get('/api/demand', (c) => c.json(listDemandChecks(shops.db)));
 
   app.post('/api/demand', async (c) => {
-    const body = (await c.req.json()) as { query?: unknown; refresh?: unknown };
+    const body = await jsonBody(c);
     const query = typeof body.query === 'string' ? body.query : '';
     return c.json(await checkDemand(shops.db, query, { refresh: body.refresh === true, fetcher: demandFetcher }));
   });

@@ -1,6 +1,6 @@
 // Reads a store's shipping and returns pages and its homepage, politely (offer & policies spec):
 // at most 5 pages, one at a time with a pause, robots.txt respected.
-import { readRobots, type Fetcher } from '../shopspy/lookup.ts';
+import { readRobots, sleep, type Fetcher } from '../http-fetch.ts';
 import { extractPolicies, htmlToText, POPUP_APPS, type PolicyFacts, type PolicyPage } from '../../shared/policies.ts';
 
 export const MAX_POLICY_READS = 5;
@@ -53,7 +53,7 @@ export async function readPolicies(
   const read = async (path: string, kind: PolicyPage['kind']): Promise<string | null> => {
     const url = new URL(path, origin);
     if (reads >= MAX_POLICY_READS || !robots.allowed(url.pathname) || pages.some((p) => p.url === url.href)) return null;
-    if (reads > 0 && pause > 0) await new Promise((r) => setTimeout(r, pause));
+    if (reads > 0 && pause > 0) await sleep(pause);
     reads++;
     try {
       const res = await opts.fetcher(url.href);

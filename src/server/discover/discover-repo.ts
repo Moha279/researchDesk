@@ -86,21 +86,20 @@ export function createDiscoverRepo(db: DatabaseSync) {
 
   function updateList(id: number, patch: { name?: string; words?: string; skip?: string }): DiscoverList {
     listRow(id);
-    if (patch.name !== undefined) {
-      const n = cleanName(patch.name);
-      if (db.prepare('SELECT 1 FROM discover_lists WHERE name = $n AND id != $id').get({ n, id })) {
-        throw new ValidationError(`A list called "${n}" already exists.`);
-      }
-      db.prepare('UPDATE discover_lists SET name = $n WHERE id = $id').run({ n, id });
+    const nextName = patch.name === undefined ? undefined : cleanName(patch.name);
+    if (nextName !== undefined && db.prepare('SELECT 1 FROM discover_lists WHERE name = $n AND id != $id').get({ n: nextName, id })) {
+      throw new ValidationError(`A list called "${nextName}" already exists.`);
     }
-    if (patch.words !== undefined) {
-      const w = words(patch.words);
-      if (w.length === 0) throw new ValidationError('Add at least one word.');
-      db.prepare('UPDATE discover_lists SET words = $w WHERE id = $id').run({ w: JSON.stringify(w), id });
+    const nextWords = patch.words === undefined ? undefined : words(patch.words);
+    if (nextWords !== undefined && nextWords.length === 0) {
+      throw new ValidationError('Add at least one word.');
     }
-    if (patch.skip !== undefined) {
-      db.prepare('UPDATE discover_lists SET skip = $s WHERE id = $id').run({ s: JSON.stringify(words(patch.skip)), id });
-    }
+    const nextSkip = patch.skip === undefined ? undefined : words(patch.skip);
+    transaction(db, () => {
+      if (nextName !== undefined) db.prepare('UPDATE discover_lists SET name = $n WHERE id = $id').run({ n: nextName, id });
+      if (nextWords !== undefined) db.prepare('UPDATE discover_lists SET words = $w WHERE id = $id').run({ w: JSON.stringify(nextWords), id });
+      if (nextSkip !== undefined) db.prepare('UPDATE discover_lists SET skip = $s WHERE id = $id').run({ s: JSON.stringify(nextSkip), id });
+    });
     return toList(listRow(id));
   }
 

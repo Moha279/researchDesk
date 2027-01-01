@@ -76,7 +76,7 @@ export interface LibraryState {
   sort: LibrarySort;
 }
 
-const SORT_KEYS: LibrarySortKey[] = ['name', 'niche', 'country', 'productCount', 'new30d', 'medianUsd', 'rank', 'reviewGrowth30d', 'checkedAt'];
+const SORT_KEYS: LibrarySortKey[] = ['name', 'niche', 'country', 'productCount', 'new30d', 'medianUsd', 'rank', 'reviewGrowth30d', 'checkedAt', 'momentum'];
 const CHOICES: Partial<Record<keyof LibraryFilter, readonly unknown[]>> = {
   products: ['lt50', '50to200', 'gt200'],
   price: ['lt20', '20to50', 'gt50'],

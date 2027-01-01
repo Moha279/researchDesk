@@ -1,6 +1,6 @@
 // Reads offers for a store's newest products, politely (spec §4).
 import { buildOffer, extractTextOffers, parseProductJs } from './parse-offers.ts';
-import type { Fetcher } from '../shopspy/lookup.ts';
+import { sleep, type Fetcher } from '../http-fetch.ts';
 import type { ProductOffer, ShopProduct } from '../../shared/shop.ts';
 
 export interface OfferReadResult {
@@ -54,8 +54,4 @@ async function get(fetcher: Fetcher, url: string): Promise<string | null> {
   } catch {
     return null;
   }
-}
-
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }

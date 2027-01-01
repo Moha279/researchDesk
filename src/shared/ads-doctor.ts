@@ -29,7 +29,19 @@ export interface MetaDoctorVerdict {
   nextStep: string;
 }
 
-export function diagnoseMetaAdSet(m: MetaAdSetInput): MetaDoctorVerdict {
+export function diagnoseMetaAdSet(raw: MetaAdSetInput): MetaDoctorVerdict {
+  const num = (v: number) => (Number.isFinite(v) ? Math.max(0, v) : 0);
+  const m: MetaAdSetInput = {
+    spend: num(raw.spend),
+    breakEvenCpp: num(raw.breakEvenCpp),
+    purchases: Math.floor(num(raw.purchases)),
+    addToCarts: Math.floor(num(raw.addToCarts)),
+    linkCtrPercent: num(raw.linkCtrPercent),
+    linkCpc: num(raw.linkCpc),
+    hookRatePercent: num(raw.hookRatePercent),
+    frequency: num(raw.frequency),
+    daysRunning: num(raw.daysRunning),
+  };
   if (m.spend <= 0) {
     return {
       action: 'hold',
@@ -156,7 +168,16 @@ export interface GoogleShoppingAudit {
   roasNote: string;
 }
 
-export function auditGoogleShopping(g: GoogleShoppingInput): GoogleShoppingAudit {
+export function auditGoogleShopping(raw: GoogleShoppingInput): GoogleShoppingAudit {
+  const num = (v: number) => (Number.isFinite(v) ? Math.max(0, v) : 0);
+  const g: GoogleShoppingInput = {
+    ...raw,
+    monthlyBudget: num(raw.monthlyBudget),
+    breakEvenRoas: num(raw.breakEvenRoas),
+    currentRoas: num(raw.currentRoas),
+    currentCpo: num(raw.currentCpo),
+    breakEvenCpo: num(raw.breakEvenCpo),
+  };
   const cleanTitle = g.title.trim();
   const titleLength = cleanTitle.length;
   const titleLengthOk = titleLength > 0 && titleLength <= 150;

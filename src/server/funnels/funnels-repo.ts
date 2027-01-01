@@ -24,10 +24,10 @@ export function getFunnelSummary(db: DatabaseSync, domain: string): FunnelSummar
   };
 }
 
-/** When the funnel pages shown were read (a failed weekly read keeps the older date). */
+/** When the funnel pages shown were read (a failed weekly or first read returns null so it retries). */
 export function funnelsReadAt(db: DatabaseSync, domain: string): Date | null {
   const row = db.prepare('SELECT read_at FROM funnel_reads WHERE domain = $domain').get({ domain }) as Row | undefined;
-  return row ? new Date(String(row.read_at)) : null;
+  return row && row.read_at ? new Date(String(row.read_at)) : null;
 }
 
 /**
@@ -38,9 +38,10 @@ export function saveFunnels(shops: ShopsRepo, domain: string, read: FunnelRead, 
   const db = shops.db;
   const stamp = now.toISOString();
   const before = getFunnelSummary(db, domain);
+  const hadGoodBefore = before !== null && before.readAt !== '';
   transaction(db, () => {
     if (read.unreachable) {
-      if (before) {
+      if (hadGoodBefore) {
         db.prepare('UPDATE funnel_reads SET last_try_at = $stamp, last_error = $error WHERE domain = $domain').run({
           domain,
           stamp,
@@ -50,12 +51,13 @@ export function saveFunnels(shops: ShopsRepo, domain: string, read: FunnelRead, 
       }
       db.prepare(
         `INSERT INTO funnel_reads (domain, read_at, sitemap_found, pages, standard_count, standard_examples, last_try_at, last_error)
-         VALUES ($domain, $stamp, 0, '[]', 0, '[]', $stamp, $error)`,
+         VALUES ($domain, '', 0, '[]', 0, '[]', $stamp, $error)
+         ON CONFLICT(domain) DO UPDATE SET last_try_at = excluded.last_try_at, last_error = excluded.last_error`,
       ).run({ domain, stamp, error: FIRST_FAIL });
       return;
     }
 
-    if (before) {
+    if (hadGoodBefore) {
       const added = describeFunnelChanges(before.pages, read.pages);
       shops.recordChanges(
         domain,

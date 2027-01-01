@@ -31,19 +31,24 @@ export function extractReviewCount(html: string): number | null {
  * an older hero row is replaced, so the set never grows past 11.
  */
 export function ensureReviewSet(db: DatabaseSync, domain: string, products: ShopProduct[], now = new Date(), heroId?: string): ShopProduct[] {
-  const set = pickReviewSet(db, domain, products, now);
-  const hero = heroId ? products.find((p) => p.id === heroId) : undefined;
-  if (!hero || set.some((p) => p.id === hero.id)) return set;
-  const base = basePickedAt(db, domain);
-  // Rows outside the base pick are earlier heroes: drop them so only the current hero is extra.
-  db.prepare('DELETE FROM review_set WHERE domain = $domain AND picked_at != $base').run({ domain, base });
-  db.prepare('INSERT INTO review_set (domain, product_id, handle, picked_at) VALUES ($domain, $id, $handle, $at)').run({
-    domain, id: hero.id, handle: hero.handle, at: now.toISOString(),
+  return transaction(db, () => {
+    const set = pickReviewSet(db, domain, products, now);
+    const hero = heroId ? products.find((p) => p.id === heroId) : undefined;
+    if (!hero || set.some((p) => p.id === hero.id)) return set;
+    const base = basePickedAt(db, domain);
+    const at = now.toISOString();
+    // Keep hero's timestamp strictly distinct from base so same-ms swaps never collide or drop base rows.
+    const heroAt = at === base ? new Date(Date.parse(base) + 1).toISOString() : at;
+    // Rows outside the base pick are earlier heroes: drop them so only the current hero is extra.
+    db.prepare('DELETE FROM review_set WHERE domain = $domain AND picked_at != $base').run({ domain, base });
+    db.prepare('INSERT INTO review_set (domain, product_id, handle, picked_at) VALUES ($domain, $id, $handle, $at)').run({
+      domain, id: hero.id, handle: hero.handle, at: heroAt,
+    });
+    const kept = new Set(
+      (db.prepare('SELECT product_id FROM review_set WHERE domain = $domain').all({ domain }) as Row[]).map((r) => String(r.product_id)),
+    );
+    return [...set.filter((p) => kept.has(p.id) && p.id !== hero.id), hero];
   });
-  const kept = new Set(
-    (db.prepare('SELECT product_id FROM review_set WHERE domain = $domain').all({ domain }) as Row[]).map((r) => String(r.product_id)),
-  );
-  return [...set.filter((p) => kept.has(p.id) && p.id !== hero.id), hero];
 }
 
 /** When the base set was picked: the time most rows share (a hero row is added on its own). */
@@ -144,7 +149,7 @@ export function storeTotals(db: DatabaseSync, domain: string): { source: ReviewS
  * leaving never fakes a jump. The last point is today's real total. Only platform readings count;
  * without product readings the store-wide total is used.
  */
-export function reviewSeries(db: DatabaseSync, domain: string): ReviewSeries | null {
+export function reviewSeries(db: DatabaseSync, domain: string, now?: Date): ReviewSeries | null {
   const rows = db
     .prepare('SELECT product_id, date, count, source FROM review_counts WHERE domain = $domain AND source IS NOT NULL ORDER BY date')
     .all({ domain }) as Row[];
@@ -152,7 +157,7 @@ export function reviewSeries(db: DatabaseSync, domain: string): ReviewSeries | n
     const store = storeTotals(db, domain);
     if (!store) return null;
     const points = store.points.map((p) => ({ date: p.date, value: p.count }));
-    return finishSeries(points, `${SOURCE_LABEL[store.source]} (whole store)`, false);
+    return finishSeries(points, `${SOURCE_LABEL[store.source]} (whole store)`, false, now);
   }
   const byDate = new Map<string, Map<string, number>>();
   const sourceOf = new Map<string, string>(); // date|product → source
@@ -168,13 +173,16 @@ export function reviewSeries(db: DatabaseSync, domain: string): ReviewSeries | n
   const total = [...last.values()].reduce((a, b) => a + b, 0);
 
   const values = new Array<number>(dates.length);
+  const breaks = new Set<number>(); // step index i has zero overlapping same-source products between dates[i] and dates[i+1]
   values[dates.length - 1] = total;
   for (let i = dates.length - 2; i >= 0; i--) {
     const prev = byDate.get(dates[i])!;
     const cur = byDate.get(dates[i + 1])!;
     let growth = 0;
+    let sharedIds = 0;
     for (const [id, count] of cur) {
       if (!prev.has(id)) continue;
+      sharedIds++;
       // A count from another platform is not comparable: the switch is not growth.
       if (sourceOf.get(`${dates[i]}|${id}`) !== sourceOf.get(`${dates[i + 1]}|${id}`)) {
         sourceChanged = true;
@@ -182,6 +190,7 @@ export function reviewSeries(db: DatabaseSync, domain: string): ReviewSeries | n
       }
       growth += count - prev.get(id)!;
     }
+    if (sharedIds === 0) breaks.add(i);
     values[i] = values[i + 1] - growth;
   }
   const pickedAt = basePickedAt(db, domain);
@@ -190,29 +199,50 @@ export function reviewSeries(db: DatabaseSync, domain: string): ReviewSeries | n
     dates.map((date, i) => ({ date, value: values[i] })),
     sources,
     sourceChanged || (pickedAt !== null && pickedAt.slice(0, 10) > dates[0]),
+    now,
+    breaks,
   );
 }
 
-function finishSeries(points: { date: string; value: number }[], source: string, setChanged: boolean): ReviewSeries {
+const STALE_REVIEW_DAYS = 14;
+
+function finishSeries(
+  points: { date: string; value: number }[],
+  source: string,
+  setChanged: boolean,
+  now?: Date,
+  breaks: ReadonlySet<number> = new Set(),
+): ReviewSeries {
   const total = points[points.length - 1].value;
   const firstMs = Date.parse(points[0].date);
   const lastMs = Date.parse(points[points.length - 1].date);
+  const isStale = now !== undefined && now.getTime() - lastMs > STALE_REVIEW_DAYS * DAY_MS;
   const growthOver = (days: number) => {
-    if (points.length < 2) return null;
+    if (isStale || points.length < 2) return null;
     if (Math.round((lastMs - firstMs) / DAY_MS) < days) return null;
     const target = lastMs - days * DAY_MS;
-    const before = points.slice(0, -1).reduce((a, b) => (Math.abs(Date.parse(b.date) - target) < Math.abs(Date.parse(a.date) - target) ? b : a));
+    let beforeIdx = 0;
+    for (let i = 1; i < points.length - 1; i++) {
+      if (Math.abs(Date.parse(points[i].date) - target) < Math.abs(Date.parse(points[beforeIdx].date) - target)) {
+        beforeIdx = i;
+      }
+    }
+    const before = points[beforeIdx];
     // A large gap (e.g. a lone old reading + 2 recent days) cannot stand in for a 7- or 30-day window.
     const maxGap = Math.max(1, Math.round(days * 0.1));
     if (Math.abs(Date.parse(before.date) - target) > maxGap * DAY_MS) return null;
+    // Disjoint product sets inside the window cannot be compared as growth.
+    for (let k = beforeIdx; k < points.length - 1; k++) {
+      if (breaks.has(k)) return null;
+    }
     return total - before.value;
   };
   return { points, total, growth7d: growthOver(7), growth30d: growthOver(30), setChanged, source };
 }
 
 /** Growth over the last `days` days, or null without enough history for that window. */
-export function reviewGrowth(db: DatabaseSync, domain: string, days: number): { total: number; growth: number } | null {
-  const series = reviewSeries(db, domain);
+export function reviewGrowth(db: DatabaseSync, domain: string, days: number, now?: Date): { total: number; growth: number } | null {
+  const series = reviewSeries(db, domain, now);
   if (!series) return null;
   const growth = days <= 7 ? series.growth7d : series.growth30d;
   return growth === null ? null : { total: series.total, growth };

@@ -204,6 +204,7 @@ export interface ShopSummary {
   name: string;
   imageUrl: string | null;
   productCount: number;
+  productsAvailable?: boolean;
   latestRank: number | null;
   tracked: boolean;
   checkedAt: string;
