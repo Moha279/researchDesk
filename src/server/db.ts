@@ -462,7 +462,7 @@ function migrate(db: DatabaseSync, upTo = MIGRATIONS.length): void {
 
 export function transaction<T>(db: DatabaseSync, fn: () => T): T {
   if (db.isTransaction) return fn(); // already inside one: it commits or rolls back for both
-  db.exec('BEGIN');
+  db.exec('BEGIN IMMEDIATE');
   try {
     const result = fn();
     db.exec('COMMIT');

@@ -2,23 +2,37 @@ import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { exec } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { lookupShop } from './shopspy/lookup.ts';
 import { checkShop } from './shopspy/check.ts';
 import { OFFERS_WEEKLY_MS } from './shopspy/routes.ts';
+import { UPLOAD_PATH } from './http-helpers.ts';
 import { API_PORT } from '../shared/config.ts';
 import { createWorkspaceRuntime } from './runtime.ts';
 
 // serveStatic resolves paths from the working directory, so run from the project root.
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)));
 
+function parsePort(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === '') return API_PORT;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+    console.error(`Invalid RESEARCH_DESK_PORT "${raw}". Use a whole number from 1 to 65535.`);
+    process.exit(1);
+  }
+  return parsed;
+}
+
+const port = parsePort(process.env.RESEARCH_DESK_PORT);
 const dev = process.argv.includes('--dev');
-const { app, dataDir, shops, backup, offers, policies, funnels, reviews } = createWorkspaceRuntime({
+const { app, db, dataDir, shops, backup, offers, policies, funnels, reviews } = createWorkspaceRuntime({
   mcpToken: process.env.BRANDPILOT_MCP_TOKEN?.trim() || undefined,
+  port,
 });
 
-setTimeout(() => backup.runIfDue(), 5_000);
-setInterval(() => backup.runIfDue(), 60 * 60 * 1000);
+const timers: ReturnType<typeof setTimeout | typeof setInterval>[] = [];
+timers.push(setTimeout(() => backup.runIfDue(), 5_000));
+timers.push(setInterval(() => backup.runIfDue(), 60 * 60 * 1000));
 
 // Tracked shops are re-checked about once a day while the app is open. Each check adds a
 // snapshot, which is what builds the product-count, launches and rank lines over time.
@@ -40,9 +54,22 @@ async function refreshTrackedShops() {
     refreshing = false;
   }
 }
-setTimeout(refreshTrackedShops, 30_000);
-setInterval(refreshTrackedShops, 60 * 60 * 1000);
+timers.push(setTimeout(refreshTrackedShops, 30_000));
+timers.push(setInterval(refreshTrackedShops, 60 * 60 * 1000));
 
+app.use('/uploads/*', async (c, next) => {
+  if (!UPLOAD_PATH.test(c.req.path)) {
+    return c.json({ error: 'Bad upload path.' }, 400);
+  }
+  try {
+    await next();
+  } finally {
+    if (c.res) {
+      c.res.headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
+      c.res.headers.set('X-Content-Type-Options', 'nosniff');
+    }
+  }
+});
 app.use('/uploads/*', serveStatic({ root: dataDir }));
 if (!dev) {
   if (!existsSync('dist/web/index.html')) {
@@ -54,14 +81,34 @@ if (!dev) {
   app.get('*', serveStatic({ path: 'dist/web/index.html' }));
 }
 
-// RESEARCH_DESK_PORT lets a test copy run next to your everyday one.
-const port = Number(process.env.RESEARCH_DESK_PORT) || API_PORT;
-serve({ fetch: app.fetch, hostname: '127.0.0.1', port }, () => {
+const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port }, () => {
   const url = `http://127.0.0.1:${port}`;
   if (dev) {
     console.log(`API running on ${url}`);
     return;
   }
   console.log(`\nBrandPilot is running: ${url}\nMCP endpoint: ${url}/mcp\nPress Ctrl+C to stop.\n`);
-  if (!process.argv.includes('--no-open') && process.platform === 'win32') exec(`start "" ${url}`);
+  if (!process.argv.includes('--no-open') && process.platform === 'win32') {
+    execFile('cmd.exe', ['/c', 'start', '', url], { windowsHide: true }, () => {});
+  }
 });
+
+let closing = false;
+function shutdown() {
+  if (closing) return;
+  closing = true;
+  for (const timer of timers) {
+    clearTimeout(timer);
+    clearInterval(timer);
+  }
+  server.close(() => {
+    try {
+      db.close();
+    } catch {
+      // Ignore close errors during shutdown.
+    }
+    process.exit(0);
+  });
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

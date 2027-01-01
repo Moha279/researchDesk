@@ -1,5 +1,6 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { transaction } from './db.ts';
+import { UPLOAD_PATH } from './http-helpers.ts';
 import { findClaims, itemClaimText } from '../shared/claims.ts';
 import {
   AD_AWARENESS,
@@ -34,7 +35,6 @@ const MAX_TITLE = 300;
 const MAX_TEXT = 20_000;
 const MAX_TAGS = 30;
 const MAX_TAG_LENGTH = 40;
-const UPLOAD_PATH = /^\/uploads\/[A-Za-z0-9._-]+$/;
 
 export function createRepo(db: DatabaseSync) {
   const now = () => new Date().toISOString();
@@ -470,16 +470,19 @@ function normalizeDetails(type: ItemType, raw: ItemDetails, url: string | null):
   };
 
   if (type === 'ad') {
-    if (raw.platform !== undefined && !AD_PLATFORMS.includes(raw.platform)) throw new ValidationError('Unknown platform.');
-    if (raw.format !== undefined && !AD_FORMATS.includes(raw.format)) throw new ValidationError('Unknown ad format.');
-    if (raw.awareness !== undefined && !AD_AWARENESS.includes(raw.awareness)) throw new ValidationError('Unknown awareness stage.');
-    out.platform = raw.platform;
+    const rawPlatform = (raw.platform as unknown) === null || (raw.platform as unknown) === '' ? undefined : raw.platform;
+    const rawFormat = (raw.format as unknown) === null || (raw.format as unknown) === '' ? undefined : raw.format;
+    const rawAwareness = (raw.awareness as unknown) === null || (raw.awareness as unknown) === '' ? undefined : raw.awareness;
+    if (rawPlatform !== undefined && !AD_PLATFORMS.includes(rawPlatform)) throw new ValidationError('Unknown platform.');
+    if (rawFormat !== undefined && !AD_FORMATS.includes(rawFormat)) throw new ValidationError('Unknown ad format.');
+    if (rawAwareness !== undefined && !AD_AWARENESS.includes(rawAwareness)) throw new ValidationError('Unknown awareness stage.');
+    out.platform = rawPlatform;
     out.advertiser = str(raw.advertiser, 'Advertiser');
     out.adCopy = str(raw.adCopy, 'Ad copy');
     out.landingUrl = optionalUrl(raw.landingUrl, 'Landing page') ?? undefined;
     out.cta = str(raw.cta, 'Call to action');
-    out.format = raw.format;
-    out.awareness = raw.awareness;
+    out.format = rawFormat;
+    out.awareness = rawAwareness;
     out.angle = str(raw.angle, 'Angle');
     out.persona = str(raw.persona, 'Persona');
     out.hookText = str(raw.hookText, 'Hook text');

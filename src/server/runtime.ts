@@ -20,7 +20,7 @@ import { createMcpCodes } from './mcp/codes.ts';
 import type { ShopProduct } from '../shared/shop.ts';
 
 /** Shared local workspace runtime wired identically for both HTTP (`main.ts`) and stdio (`mcp/stdio.ts`). */
-export function createWorkspaceRuntime(opts?: { mcpToken?: string }) {
+export function createWorkspaceRuntime(opts?: { mcpToken?: string; port?: number }) {
   // Everything you save lives here. RESEARCH_DESK_DATA points somewhere else (used for test runs).
   const dataDir = relative(process.cwd(), resolve(process.env.RESEARCH_DESK_DATA ?? 'data')) || '.';
   const uploadsDir = join(dataDir, 'uploads');
@@ -60,6 +60,7 @@ export function createWorkspaceRuntime(opts?: { mcpToken?: string }) {
     discover: { repo: discoverRepo, tranco, ages },
     mcpToken: opts?.mcpToken,
     mcpCodes,
+    allowedPorts: opts?.port !== undefined ? [opts.port] : undefined,
   });
 
   return { app, db, dataDir, uploadsDir, shops, backup, offers, policies, funnels, reviews, mcpCodes };

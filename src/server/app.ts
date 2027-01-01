@@ -3,7 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { NotFoundError, ValidationError, type Repo } from './repo.ts';
-import { httpFetcher, LookupError, type Fetcher } from './shopspy/lookup.ts';
+import { HttpError, jsonBody, UPLOAD_PATH } from './http-helpers.ts';
+import { httpFetcher, LookupError, type Fetcher } from './http-fetch.ts';
+import { API_PORT, DEV_UI_PORT } from '../shared/config.ts';
 import { registerTeardownRoutes } from './teardown/routes.ts';
 import type { BackupService } from './backup.ts';
 import { registerShopRoutes, type ShopRouteDeps } from './shopspy/routes.ts';
@@ -22,18 +24,42 @@ const IMAGE_TYPES: Record<string, string> = {
   'image/gif': '.gif',
 };
 
-export function isAllowedLocalOrigin(origin: string): boolean {
+const STRICT_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
+function defaultAllowedPorts(extra?: number[]): Set<number> {
+  const ports = new Set<number>([API_PORT, DEV_UI_PORT]);
+  const envPort = Number(process.env.RESEARCH_DESK_PORT);
+  if (Number.isInteger(envPort) && envPort >= 1 && envPort <= 65535) ports.add(envPort);
+  if (extra) {
+    for (const p of extra) {
+      if (Number.isInteger(p) && p >= 1 && p <= 65535) ports.add(p);
+    }
+  }
+  return ports;
+}
+
+export function isAllowedLocalOrigin(origin: string, allowedPorts?: ReadonlySet<number>): boolean {
   try {
     const parsed = new URL(origin);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
-    return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]';
+    if (parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1' && parsed.hostname !== '[::1]') {
+      return false;
+    }
+    const port = parsed.port ? Number(parsed.port) : parsed.protocol === 'https:' ? 443 : 80;
+    const allowed = allowedPorts ?? defaultAllowedPorts();
+    return allowed.has(port);
   } catch {
     return false;
   }
 }
 
 export function isAllowedLocalHost(host: string): boolean {
-  return /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i.test(host.trim());
+  const m = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::(\d{1,5}))?$/i.exec(host.trim());
+  if (!m) return false;
+  if (m[1] === undefined) return true;
+  const port = Number(m[1]);
+  return Number.isInteger(port) && port >= 1 && port <= 65535;
 }
 
 /** Validates actual image magic bytes so spoofed HTML/text files cannot be saved as images. */
@@ -78,13 +104,31 @@ export interface AppOptions {
   mcpToken?: string;
   /** Optional MCP code store; defaults to `createMcpCodes(repo.db)`. */
   mcpCodes?: McpCodesRepo;
+  /** Additional local ports accepted in Origin headers (e.g. active RESEARCH_DESK_PORT). */
+  allowedPorts?: number[];
+  /** Optional override for POST /mcp failed-auth rate limiting (used by tests). */
+  authRateLimit?: { maxFailures: number; windowMs: number };
 }
 
 /** JSON API under /api and MCP under /mcp. Static files are mounted by main.ts. */
-export function createApp({ repo, uploadsDir, shops, backup, discover, teardownFetcher, teardownPauseMs, mcpToken, mcpCodes }: AppOptions) {
+export function createApp({
+  repo,
+  uploadsDir,
+  shops,
+  backup,
+  discover,
+  teardownFetcher,
+  teardownPauseMs,
+  mcpToken,
+  mcpCodes,
+  allowedPorts,
+  authRateLimit,
+}: AppOptions) {
   const app = new Hono();
+  const originPorts = defaultAllowedPorts(allowedPorts);
 
   app.onError((error, c) => {
+    if (error instanceof HttpError) return c.json({ error: error.message }, error.status as 400 | 401 | 403 | 404 | 413 | 415 | 429 | 500 | 502);
     if (error instanceof ValidationError) return c.json({ error: error.message }, 400);
     if (error instanceof NotFoundError) return c.json({ error: error.message }, 404);
     if (error instanceof LookupError) return c.json({ error: error.message }, 502);
@@ -93,20 +137,22 @@ export function createApp({ repo, uploadsDir, shops, backup, discover, teardownF
     return c.json({ error: 'Something went wrong on the server.' }, 500);
   });
 
-  // Block DNS-rebinding Host headers and add baseline security headers to every response.
+  // Block DNS-rebinding Host headers and add baseline security headers to every response (including 403).
   app.use('*', async (c, next) => {
-    const host = c.req.header('host');
-    if (host !== undefined && !isAllowedLocalHost(host)) {
-      return c.json({ error: 'Forbidden host header.' }, 403);
-    }
     try {
+      const host = c.req.header('host');
+      if (host !== undefined && !isAllowedLocalHost(host)) {
+        return c.json({ error: 'Forbidden host header.' }, 403);
+      }
       await next();
     } finally {
       if (c.res) {
         c.res.headers.set('X-Content-Type-Options', 'nosniff');
         c.res.headers.set('X-Frame-Options', 'DENY');
         c.res.headers.set('Referrer-Policy', 'no-referrer');
-        c.res.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+        if (!c.res.headers.has('Content-Security-Policy')) {
+          c.res.headers.set('Content-Security-Policy', STRICT_CSP);
+        }
       }
     }
   });
@@ -114,7 +160,7 @@ export function createApp({ repo, uploadsDir, shops, backup, discover, teardownF
   // CSRF guard for local /api/* routes: block cross-origin calls and non-JSON simple POSTs.
   app.use('/api/*', async (c, next) => {
     const origin = c.req.header('origin');
-    if (origin && !isAllowedLocalOrigin(origin)) {
+    if (origin && !isAllowedLocalOrigin(origin, originPorts)) {
       return c.json({ error: 'Forbidden cross-origin request.' }, 403);
     }
     const method = c.req.method;
@@ -231,22 +277,14 @@ export function createApp({ repo, uploadsDir, shops, backup, discover, teardownF
     });
   }
 
-  registerMcpRoutes(app, { codes: mcpCodes ?? createMcpCodes(repo.db), token: mcpToken });
+  registerMcpRoutes(app, { codes: mcpCodes ?? createMcpCodes(repo.db), token: mcpToken, allowedPorts: originPorts, authRateLimit });
 
   async function removeUnusedUpload(imageUrl: string) {
-    if (!imageUrl.startsWith('/uploads/') || repo.countImageUses(imageUrl) > 0) return;
+    if (!UPLOAD_PATH.test(imageUrl) || repo.countImageUses(imageUrl) > 0) return;
     await unlink(join(uploadsDir, imageUrl.slice('/uploads/'.length))).catch(() => {});
   }
 
   return app;
-}
-
-async function jsonBody(c: Context): Promise<Record<string, unknown>> {
-  const body = await c.req.json();
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-    throw new ValidationError('Request body must be a JSON object.');
-  }
-  return body as Record<string, unknown>;
 }
 
 function pathId(c: Context): number {
